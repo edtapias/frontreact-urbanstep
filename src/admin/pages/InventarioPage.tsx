@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useState } from "react";
+import { isAxiosError } from "axios";
 
 import {
   Search,
@@ -10,6 +11,8 @@ import {
   History,
   RefreshCw,
   X,
+  ChevronDown,
+  CircleCheck,
 } from "lucide-react";
 
 import InventarioService, {
@@ -20,6 +23,44 @@ import InventarioService, {
 import CatalogoService, {
   type Zapatilla,
 } from "../../services/CatalogoService";
+import { agruparInventario } from "./agruparInventario.tsx";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+function ImagenModelo({ imagenUrl, nombre }: { imagenUrl?: string; nombre: string }) {
+  const [imagenFallida, setImagenFallida] = useState<string | null>(null);
+  const ruta = imagenUrl?.trim() ?? "";
+  // Conservar URLs externas, data/blob y rutas del frontend, como en el catálogo.
+  const src = /^(?:[a-z][a-z\d+.-]*:|\/)/i.test(ruta) ? ruta : `/${ruta}`;
+
+  if (!ruta || imagenFallida === src) {
+    return (
+      <div
+        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-[#F5F3EF]"
+        role="img"
+        aria-label={`Imagen no disponible: ${nombre}`}
+      >
+        <Package size={26} className="text-[#766B5D]" />
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={nombre}
+      onError={() => setImagenFallida(src)}
+      className="h-16 w-16 shrink-0 rounded-lg bg-[#F5F3EF] object-contain"
+    />
+  );
+}
 
 export default function InventarioPage() {
   const [inventario, setInventario] = useState<Inventario[]>([]);
@@ -38,6 +79,11 @@ export default function InventarioPage() {
   const [cantidad, setCantidad] = useState("");
   const [observacion, setObservacion] = useState("");
   const [guardando, setGuardando] = useState(false);
+  const [notificacion, setNotificacion] = useState<{
+    tipo: "exito" | "error" | "aviso";
+    titulo: string;
+    mensaje: string;
+  } | null>(null);
 
   const [historial, setHistorial] =
     useState<MovimientoInventario[]>([]);
@@ -106,19 +152,18 @@ export default function InventarioPage() {
     return productos.find((producto) => producto.id === zapatillaId);
   };
 
-  // Filtrar registros.
-  const inventarioFiltrado = inventario.filter((item) => {
-    const termino = busqueda.toLowerCase();
-    const zapatilla = obtenerZapatilla(item.zapatillaId);
-
-    return (
-      String(item.zapatillaId).includes(termino) ||
-      item.talla.toLowerCase().includes(termino) ||
-      item.sucursal.toLowerCase().includes(termino) ||
-      zapatilla?.nombre.toLowerCase().includes(termino) ||
-      zapatilla?.marca.toLowerCase().includes(termino)
-    );
-  });
+  // Buscar modelos completos para conservar todas sus tallas en el detalle.
+  const modelos = agruparInventario(inventario, productos);
+  const termino = busqueda.trim().toLocaleLowerCase("es");
+  const modelosFiltrados = modelos.filter(({ zapatilla, registros }) =>
+    [zapatilla?.nombre, zapatilla?.marca, zapatilla?.color].some(
+      (valor) => valor?.toLocaleLowerCase("es").includes(termino)
+    ) || registros.some((item) =>
+      [String(item.zapatillaId), item.talla, item.sucursal ?? ""].some(
+        (valor) => valor.toLocaleLowerCase("es").includes(termino)
+      )
+    )
+  );
 
   // Indicadores.
   const totalUnidades = inventario.reduce(
@@ -149,12 +194,16 @@ export default function InventarioPage() {
   ) => {
     e.preventDefault();
 
-    if (!registroSeleccionado) return;
+    if (!registroSeleccionado?.id || guardando) return;
 
     const cantidadNumerica = Number(cantidad);
 
     if (!Number.isInteger(cantidadNumerica) || cantidadNumerica <= 0) {
-      alert("Ingresa una cantidad entera mayor que cero.");
+      setNotificacion({
+        tipo: "aviso",
+        titulo: "Cantidad no válida",
+        mensaje: "Ingresa una cantidad entera mayor que cero.",
+      });
       return;
     }
 
@@ -162,7 +211,11 @@ export default function InventarioPage() {
       tipoMovimiento === "SALIDA" &&
       cantidadNumerica > registroSeleccionado.cantidadDisponible
     ) {
-      alert("No existe stock suficiente para realizar esta salida.");
+      setNotificacion({
+        tipo: "aviso",
+        titulo: "Stock insuficiente",
+        mensaje: "No existe stock suficiente para realizar esta salida.",
+      });
       return;
     }
 
@@ -178,19 +231,26 @@ export default function InventarioPage() {
         }
       );
 
-      alert("Movimiento registrado correctamente.");
-
       setRegistroSeleccionado(null);
+      setNotificacion({
+        tipo: "exito",
+        titulo: tipoMovimiento === "ENTRADA" ? "Entrada registrada" : "Salida registrada",
+        mensaje: `Se registró correctamente ${tipoMovimiento === "ENTRADA" ? "la entrada" : "la salida"} de ${cantidadNumerica} ${cantidadNumerica === 1 ? "unidad" : "unidades"} en la talla ${registroSeleccionado.talla}.`,
+      });
 
       await cargarInventario(false);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error al registrar movimiento:", err);
 
-      alert(
-        err.response?.data?.message ||
-          err.response?.data?.error ||
-          "No se pudo registrar el movimiento."
-      );
+      const datosError = isAxiosError<{ message?: string; error?: string }>(err)
+        ? err.response?.data
+        : undefined;
+      setNotificacion({
+        tipo: "error",
+        titulo: "No se pudo registrar el movimiento",
+        mensaje: datosError?.message || datosError?.error ||
+          "Comprueba la conexión e inténtalo de nuevo.",
+      });
     } finally {
       setGuardando(false);
     }
@@ -210,7 +270,11 @@ export default function InventarioPage() {
     } catch (err) {
       console.error("Error al cargar historial:", err);
 
-      alert("No se pudo cargar el historial.");
+      setNotificacion({
+        tipo: "error",
+        titulo: "Historial no disponible",
+        mensaje: "No se pudo cargar el historial. Inténtalo de nuevo.",
+      });
 
       setMostrarHistorial(false);
       setRegistroSeleccionado(null);
@@ -226,20 +290,6 @@ export default function InventarioPage() {
     setHistorial([]);
   };
 
-  // Obtener URL de imagen.
-  const obtenerImagen = (imagenUrl?: string) => {
-    if (!imagenUrl) return "";
-
-    if (
-      imagenUrl.startsWith("http://") ||
-      imagenUrl.startsWith("https://")
-    ) {
-      return imagenUrl;
-    }
-
-    return `http://localhost:8080/${imagenUrl.replace(/^\/+/, "")}`;
-  };
-
   return (
     <div className="space-y-6">
 
@@ -251,7 +301,7 @@ export default function InventarioPage() {
           </h1>
 
           <p className="mt-1 text-sm text-[#77716A]">
-            Administra las existencias y movimientos de tus zapatillas.
+            Consulta cada modelo y despliega sus tallas para administrar el stock.
           </p>
         </div>
 
@@ -326,7 +376,7 @@ export default function InventarioPage() {
 
         <div className="border-b border-[#E5E0D8] p-5 flex justify-between">
           <h2 className="font-semibold text-[#393632]">
-            Existencias de productos
+            Existencias por modelo ({modelosFiltrados.length})
           </h2>
 
           <span className="text-xs text-[#77716A]">
@@ -350,17 +400,56 @@ export default function InventarioPage() {
               Reintentar
             </button>
           </div>
-        ) : inventarioFiltrado.length === 0 ? (
+        ) : modelosFiltrados.length === 0 ? (
           <p className="p-8 text-center text-[#77716A]">
-            No se encontraron registros de inventario.
+            No se encontraron modelos en el inventario.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <div className="divide-y divide-[#E5E0D8]">
+            {modelosFiltrados.map(({ clave, zapatilla, registros }) => {
+              const tallas = [...new Set(registros.map((item) => item.talla))];
+              const stock = registros.reduce(
+                (total, item) => total + Number(item.cantidadDisponible), 0
+              );
+              const criticos = registros.filter((item) =>
+                Number(item.cantidadDisponible) <= Number(item.umbralMinimo ?? 5)
+              ).length;
+
+              return (
+                <details key={clave} className="group">
+                  <summary className="flex cursor-pointer list-none flex-wrap items-center gap-4 p-5 hover:bg-[#FAF9F7] [&::-webkit-details-marker]:hidden">
+                    <ImagenModelo
+                      imagenUrl={zapatilla?.imagenUrl}
+                      nombre={zapatilla?.nombre || `Zapatilla #${registros[0].zapatillaId}`}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-[#393632]">
+                        {zapatilla?.nombre || `Zapatilla #${registros[0].zapatillaId}`}
+                      </p>
+                      <p className="text-sm text-[#77716A]">
+                        {zapatilla?.marca || "Marca no disponible"}
+                        {zapatilla?.color ? ` · ${zapatilla.color}` : ""}
+                      </p>
+                      <p className="mt-1 text-xs text-[#77716A]">
+                        {tallas.length} {tallas.length === 1 ? "talla" : "tallas"}: {tallas.join(", ")}
+                      </p>
+                    </div>
+                    <div className="text-right text-sm">
+                      <p className="font-semibold text-[#393632]">{stock} unidades</p>
+                      {criticos > 0 && (
+                        <p className="text-xs text-red-600">{criticos} registros con stock crítico</p>
+                      )}
+                    </div>
+                    <span className="flex items-center gap-2 text-sm text-[#766B5D]">
+                      Ver tallas
+                      <ChevronDown size={18} className="transition-transform group-open:rotate-180" />
+                    </span>
+                  </summary>
+                  <div className="overflow-x-auto border-t border-[#E5E0D8]">
+             <table className="w-full text-left text-sm">
 
               <thead className="bg-[#F5F3EF] text-[#77716A]">
                 <tr>
-                  <th className="px-5 py-4">Producto</th>
                   <th className="px-5 py-4">Talla</th>
                   <th className="px-5 py-4">Sucursal</th>
                   <th className="px-5 py-4">Stock</th>
@@ -371,56 +460,16 @@ export default function InventarioPage() {
               </thead>
 
               <tbody>
-                {inventarioFiltrado.map((item) => {
+                {registros.map((item) => {
                   const critico =
                     Number(item.cantidadDisponible) <=
                     Number(item.umbralMinimo);
-
-                  const zapatilla = obtenerZapatilla(item.zapatillaId);
 
                   return (
                     <tr
                       key={item.id}
                       className="border-t border-[#E5E0D8] hover:bg-[#FAF9F7]"
                     >
-
-                      <td className="px-5 py-4">
-                        <div className="flex min-w-[210px] items-center gap-3">
-
-                          {zapatilla?.imagenUrl ? (
-                            <img
-                              src={obtenerImagen(zapatilla.imagenUrl)}
-                              alt={zapatilla.nombre}
-                              className="h-14 w-14 rounded-lg bg-[#F5F3EF] object-contain"
-                              onError={(e) => {
-                                e.currentTarget.style.display = "none";
-                              }}
-                            />
-                          ) : (
-                            <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-[#F5F3EF]">
-                              <Package
-                                size={23}
-                                className="text-[#766B5D]"
-                              />
-                            </div>
-                          )}
-
-                          <div>
-                            <p className="font-semibold text-[#393632]">
-                              {zapatilla?.nombre ||
-                                `Zapatilla #${item.zapatillaId}`}
-                            </p>
-
-                            <p className="text-xs text-[#77716A]">
-                              {zapatilla?.marca || "Marca no disponible"}
-                            </p>
-
-                            <p className="text-xs text-[#91897F]">
-                              ID: #{item.zapatillaId}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
 
                       <td className="px-5 py-4">{item.talla}</td>
 
@@ -488,7 +537,11 @@ export default function InventarioPage() {
                 })}
               </tbody>
 
-            </table>
+             </table>
+                  </div>
+                </details>
+              );
+            })}
           </div>
         )}
 
@@ -529,7 +582,7 @@ export default function InventarioPage() {
               Stock actual: {registroSeleccionado.cantidadDisponible}
             </p>
 
-            <form onSubmit={registrarMovimiento} className="space-y-4">
+            <form onSubmit={registrarMovimiento} noValidate className="space-y-4">
 
               <div>
                 <label className="mb-1 block text-sm font-medium">
@@ -680,6 +733,37 @@ export default function InventarioPage() {
         </div>
       )}
 
+      {/* NOTIFICACIONES DE INVENTARIO */}
+      <AlertDialog
+        open={notificacion !== null}
+        onOpenChange={(abierto) => {
+          if (!abierto) setNotificacion(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <div
+              className={`mb-2 flex h-11 w-11 items-center justify-center rounded-full ${
+                notificacion?.tipo === "exito"
+                  ? "bg-green-100 text-green-700"
+                  : notificacion?.tipo === "error"
+                    ? "bg-red-100 text-red-700"
+                    : "bg-amber-100 text-amber-700"
+              }`}
+              aria-hidden="true"
+            >
+              {notificacion?.tipo === "exito" ? <CircleCheck size={24} /> : <AlertTriangle size={24} />}
+            </div>
+            <AlertDialogTitle>{notificacion?.titulo}</AlertDialogTitle>
+            <AlertDialogDescription>{notificacion?.mensaje}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setNotificacion(null)}>
+              Entendido
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
