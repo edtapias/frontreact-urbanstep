@@ -468,7 +468,7 @@ export default function ProductosPage() {
   // Eliminar producto
   const eliminarProducto = async (id: number) => {
     const confirmar = window.confirm(
-      "¿Estás seguro de que deseas eliminar este producto?"
+      "¿Estás seguro de que deseas eliminar este producto? También se eliminarán todas sus tallas, existencias y movimientos de inventario. Esta acción no se puede deshacer."
     );
 
     if (!confirmar) return;

@@ -13,6 +13,7 @@ import {
   X,
   ChevronDown,
   CircleCheck,
+  Trash2,
 } from "lucide-react";
 
 import InventarioService, {
@@ -24,9 +25,11 @@ import CatalogoService, {
   type Zapatilla,
 } from "../../services/CatalogoService";
 import { agruparInventario } from "./agruparInventario.tsx";
+import ProductosService from "../../services/productosService";
 import {
   AlertDialog,
   AlertDialogAction,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -69,6 +72,8 @@ export default function InventarioPage() {
   const [busqueda, setBusqueda] = useState("");
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
+  const [huerfanoAEliminar, setHuerfanoAEliminar] = useState<number | null>(null);
+  const [eliminandoHuerfano, setEliminandoHuerfano] = useState(false);
 
   const [registroSeleccionado, setRegistroSeleccionado] =
     useState<Inventario | null>(null);
@@ -119,6 +124,33 @@ export default function InventarioPage() {
       }
     }
   }, []);
+
+  // Limpieza explícita para inventario que quedó de eliminaciones anteriores.
+  const eliminarHuerfano = async () => {
+    if (huerfanoAEliminar === null || eliminandoHuerfano) return;
+    try {
+      setEliminandoHuerfano(true);
+      await ProductosService.eliminar(huerfanoAEliminar);
+      setHuerfanoAEliminar(null);
+      await cargarInventario(false);
+      setNotificacion({
+        tipo: "exito",
+        titulo: "Inventario eliminado",
+        mensaje: "Se eliminaron las tallas y movimientos del modelo que ya no existe.",
+      });
+    } catch (err: unknown) {
+      const datos = isAxiosError<{ message?: string; error?: string }>(err)
+        ? err.response?.data : undefined;
+      setHuerfanoAEliminar(null);
+      setNotificacion({
+        tipo: "error",
+        titulo: "No se pudo eliminar el inventario",
+        mensaje: datos?.message || datos?.error || "Comprueba la conexión e inténtalo de nuevo.",
+      });
+    } finally {
+      setEliminandoHuerfano(false);
+    }
+  };
 
   // Primera carga y actualización automática cada 5 segundos.
   useEffect(() => {
@@ -433,6 +465,9 @@ export default function InventarioPage() {
                       <p className="mt-1 text-xs text-[#77716A]">
                         {tallas.length} {tallas.length === 1 ? "talla" : "tallas"}: {tallas.join(", ")}
                       </p>
+                      {!zapatilla && (
+                        <p className="mt-1 text-xs text-red-600">El modelo ya no existe en el catálogo.</p>
+                      )}
                     </div>
                     <div className="text-right text-sm">
                       <p className="font-semibold text-[#393632]">{stock} unidades</p>
@@ -444,6 +479,20 @@ export default function InventarioPage() {
                       Ver tallas
                       <ChevronDown size={18} className="transition-transform group-open:rotate-180" />
                     </span>
+                    {!zapatilla && (
+                      <button
+                        type="button"
+                        onClick={(evento) => {
+                          evento.preventDefault();
+                          evento.stopPropagation();
+                          setHuerfanoAEliminar(registros[0].zapatillaId);
+                        }}
+                        className="flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+                      >
+                        <Trash2 size={16} />
+                        Eliminar del inventario
+                      </button>
+                    )}
                   </summary>
                   <div className="overflow-x-auto border-t border-[#E5E0D8]">
              <table className="w-full text-left text-sm">
@@ -732,6 +781,34 @@ export default function InventarioPage() {
           </div>
         </div>
       )}
+
+      {/* CONFIRMACIÓN PARA REGISTROS ANTIGUOS SIN MODELO */}
+      <AlertDialog
+        open={huerfanoAEliminar !== null}
+        onOpenChange={(abierto) => {
+          if (!abierto && !eliminandoHuerfano) setHuerfanoAEliminar(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Eliminar inventario de Zapatilla #{huerfanoAEliminar}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Este modelo ya no existe en el catálogo. Se eliminarán todas sus tallas,
+              existencias y movimientos de inventario. Esta acción no se puede deshacer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={eliminandoHuerfano}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={eliminarHuerfano}
+              disabled={eliminandoHuerfano}
+              className="bg-red-600 text-white hover:bg-red-700"
+            >
+              {eliminandoHuerfano ? "Eliminando..." : "Eliminar inventario"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* NOTIFICACIONES DE INVENTARIO */}
       <AlertDialog
