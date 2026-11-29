@@ -133,6 +133,12 @@ const RESOURCE = "/zapatillas";
 // Servicio CRUD
 const ProductosService = {
 
+  // Categorías reales del catálogo, siempre a través de /api y del Gateway.
+  async listarCategorias(): Promise<Categoria[]> {
+    const { data } = await apiClient.get<Categoria[]>("/categoria");
+    return Array.isArray(data) ? data : [];
+  },
+
   // ==========================================
   // LISTAR ZAPATILLAS
   // ==========================================

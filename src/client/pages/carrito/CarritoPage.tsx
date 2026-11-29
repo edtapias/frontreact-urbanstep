@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { getUsuario } from "../../../lib/auth";
+import { useDialogos } from "../../../hooks/useDialogos";
 import {
   ShoppingBag,
   Trash2,
@@ -17,6 +18,7 @@ import CarritoService, {
 } from "../../../services/CarritoService";
 
 export default function CarritoPage() {
+  const { confirmar } = useDialogos();
   const navigate = useNavigate();
 
   const [carrito, setCarrito] = useState<Carrito | null>(null);
@@ -109,7 +111,7 @@ export default function CarritoPage() {
   const vaciarCarrito = async () => {
     if (!clienteId || procesando) return;
 
-    if (!window.confirm("¿Deseas vaciar tu carrito?")) return;
+    if (!await confirmar("¿Deseas vaciar tu carrito?", "Vaciar carrito")) return;
 
     try {
       setProcesando(true);

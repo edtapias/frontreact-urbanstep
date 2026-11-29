@@ -17,11 +17,13 @@ import {
 import UsuariosService from "../../../services/UsuariosService";
 import type { Usuario } from "../../../services/UsuariosService";
 import { cerrarSesion as finalizarSesion, getUsuario, guardarUsuario } from "../../../lib/auth";
+import { useDialogos } from "../../../hooks/useDialogos";
 
 import PedidosService from "../../../services/PedidoService";
 import type { Pedido } from "../../../services/PedidoService";
 
 export default function PerfilPage() {
+  const { avisar } = useDialogos();
   const navigate = useNavigate();
 
   const [usuario, setUsuario] = useState<Usuario | null>(null);
@@ -158,7 +160,7 @@ export default function PerfilPage() {
       setDireccion(respuesta.direccion || "");
       setReferencias(respuesta.referencias || "");
 
-      alert("Perfil y dirección actualizados correctamente.");
+      await avisar("Perfil y dirección actualizados correctamente.", "Perfil actualizado");
     } catch (err: any) {
       console.error("Error al actualizar perfil:", err);
 

@@ -1,10 +1,12 @@
 
 import { useEffect, useState } from "react";
+import { useDialogos } from "../../hooks/useDialogos";
 import PedidoService, {
   type Pedido,
 } from "../../services/PedidoService";
 
 function AdminPedidosPage() {
+  const { avisar } = useDialogos();
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
@@ -44,10 +46,10 @@ function AdminPedidosPage() {
         )
       );
 
-      alert("Estado del pedido actualizado correctamente.");
+      await avisar("Estado del pedido actualizado correctamente.", "Pedido actualizado");
     } catch (error) {
       console.error("Error al actualizar pedido:", error);
-      alert("No se pudo actualizar el estado del pedido.");
+      await avisar("No se pudo actualizar el estado del pedido.", "No se pudo actualizar");
     } finally {
       setActualizando(null);
     }

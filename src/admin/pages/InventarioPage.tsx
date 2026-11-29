@@ -26,6 +26,7 @@ import CatalogoService, {
 } from "../../services/CatalogoService";
 import { agruparInventario } from "./agruparInventario.tsx";
 import ProductosService from "../../services/productosService";
+import CuadroDialogo from "../../components/CuadroDialogo";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -604,9 +605,12 @@ export default function InventarioPage() {
 
       {/* MODAL DE MOVIMIENTO */}
       {registroSeleccionado && !mostrarHistorial && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+        <CuadroDialogo
+          abierto={Boolean(registroSeleccionado) && !mostrarHistorial}
+          alCambiar={(abierto) => { if (!abierto && !guardando) cerrarModal(); }}
+          titulo={`Registrar ${tipoMovimiento.toLowerCase()}`}
+          descripcion="Registra una entrada o salida para la talla y sucursal seleccionadas."
+        >
 
             <div className="mb-5 flex items-center justify-between">
               <h2 className="text-xl font-bold text-[#393632]">
@@ -691,15 +695,18 @@ export default function InventarioPage() {
               </button>
 
             </form>
-          </div>
-        </div>
+        </CuadroDialogo>
       )}
 
       {/* MODAL DE HISTORIAL */}
       {mostrarHistorial && registroSeleccionado && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-
-          <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl">
+        <CuadroDialogo
+          abierto={mostrarHistorial && Boolean(registroSeleccionado)}
+          alCambiar={(abierto) => { if (!abierto) cerrarModal(); }}
+          titulo="Historial de movimientos"
+          descripcion="Consulta las entradas y salidas de la talla seleccionada."
+          amplio
+        >
 
             <div className="mb-5 flex items-center justify-between">
               <div>
@@ -778,8 +785,7 @@ export default function InventarioPage() {
               </div>
             )}
 
-          </div>
-        </div>
+        </CuadroDialogo>
       )}
 
       {/* CONFIRMACIÓN PARA REGISTROS ANTIGUOS SIN MODELO */}

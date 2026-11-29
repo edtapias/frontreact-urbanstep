@@ -1,17 +1,75 @@
 
 import { useState } from "react";
-import { Search, Users, RefreshCw } from "lucide-react";
-import { useUsuarios } from "../../../hooks/useUsuarios";
+import type { FormEvent } from "react";
+import { isAxiosError } from "axios";
+import { Search, Users, RefreshCw, KeyRound, X } from "lucide-react";
+import { useUsuarios, type UsuarioAdmin } from "../../../hooks/useUsuarios";
+import { useDialogos } from "../../../hooks/useDialogos";
+import CuadroDialogo from "../../../components/CuadroDialogo";
 export default function UsuariosAdminPage() {
+  const { avisar } = useDialogos();
   const {
     usuarios,
     cargando,
     error,
     buscarUsuarios,
     cargarUsuarios,
+    cambiarPasswordUsuario,
   } = useUsuarios();
 
   const [busqueda, setBusqueda] = useState("");
+  const [usuarioPassword, setUsuarioPassword] = useState<UsuarioAdmin | null>(null);
+  const [password, setPassword] = useState("");
+  const [confirmacionPassword, setConfirmacionPassword] = useState("");
+  const [guardandoPassword, setGuardandoPassword] = useState(false);
+  const [errorPassword, setErrorPassword] = useState("");
+
+  const abrirPassword = (usuario: UsuarioAdmin) => {
+    setPassword("");
+    setConfirmacionPassword("");
+    setErrorPassword("");
+    setUsuarioPassword(usuario);
+  };
+
+  const cerrarPassword = () => {
+    if (guardandoPassword) return;
+    setUsuarioPassword(null);
+    setPassword("");
+    setConfirmacionPassword("");
+    setErrorPassword("");
+  };
+
+  const guardarPassword = async (evento: FormEvent<HTMLFormElement>) => {
+    evento.preventDefault();
+    if (!usuarioPassword?.id || guardandoPassword) return;
+    setErrorPassword("");
+    if (!password.trim() || password.length < 8) {
+      setErrorPassword("La contraseña debe tener al menos 8 caracteres.");
+      return;
+    }
+    if (new TextEncoder().encode(password).length > 72) {
+      setErrorPassword("La contraseña no puede superar los 72 bytes.");
+      return;
+    }
+    if (password !== confirmacionPassword) {
+      setErrorPassword("Las contraseñas no coinciden.");
+      return;
+    }
+    try {
+      setGuardandoPassword(true);
+      await cambiarPasswordUsuario(usuarioPassword.id, password);
+      setUsuarioPassword(null);
+      setPassword("");
+      setConfirmacionPassword("");
+      await avisar("La contraseña del usuario se ha actualizado correctamente.", "Contraseña actualizada");
+    } catch (err: unknown) {
+      const datos = isAxiosError<{ message?: string; error?: string; password?: string }>(err)
+        ? err.response?.data : undefined;
+      setErrorPassword(datos?.message || datos?.error || datos?.password || "No se pudo cambiar la contraseña. Comprueba la conexión y tus permisos.");
+    } finally {
+      setGuardandoPassword(false);
+    }
+  };
 
   const buscar = () => {
     buscarUsuarios(busqueda);
@@ -103,6 +161,7 @@ export default function UsuariosAdminPage() {
                   <th className="p-4">Correo</th>
                   <th className="p-4">Rol</th>
                   <th className="p-4">Estado</th>
+                  <th className="p-4">Acciones</th>
                 </tr>
               </thead>
 
@@ -127,6 +186,17 @@ export default function UsuariosAdminPage() {
                           : "Activo"}
                       </span>
                     </td>
+                    <td className="p-4">
+                      <button
+                        type="button"
+                        onClick={() => abrirPassword(usuario)}
+                        disabled={!usuario.id || guardandoPassword}
+                        className="flex items-center gap-2 whitespace-nowrap rounded-lg border border-[#E5E0D8] px-3 py-2 font-medium hover:bg-[#F5F3EF] disabled:opacity-50"
+                      >
+                        <KeyRound size={16} />
+                        Cambiar contraseña
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -135,6 +205,46 @@ export default function UsuariosAdminPage() {
         )}
 
       </div>
+      {usuarioPassword && (
+        <CuadroDialogo
+          abierto={Boolean(usuarioPassword)}
+          alCambiar={(abierto) => { if (!abierto) cerrarPassword(); }}
+          titulo="Cambiar contraseña de usuario"
+          descripcion={`Establece una nueva contraseña para ${usuarioPassword.nombre}. Solo un administrador puede realizar esta acción.`}
+        >
+          <div className="mb-5 flex items-start justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-bold">Cambiar contraseña</h2>
+              <p className="mt-1 text-sm text-[#77716A]">{usuarioPassword.nombre} · {usuarioPassword.correo}</p>
+            </div>
+            <button type="button" aria-label="Cerrar cambio de contraseña" onClick={cerrarPassword} disabled={guardandoPassword} className="rounded p-1 disabled:opacity-50">
+              <X size={22} />
+            </button>
+          </div>
+          <form onSubmit={guardarPassword} noValidate className="space-y-4">
+            <div>
+              <label htmlFor="nueva-password-admin" className="mb-1 block text-sm font-medium">Nueva contraseña</label>
+              <input id="nueva-password-admin" type="password" autoComplete="new-password" minLength={8} maxLength={72}
+                value={password} onChange={(e) => setPassword(e.target.value)} disabled={guardandoPassword}
+                className="w-full rounded-lg border p-3 outline-none focus:border-[#766B5D]" required />
+            </div>
+            <div>
+              <label htmlFor="confirmar-password-admin" className="mb-1 block text-sm font-medium">Confirmar nueva contraseña</label>
+              <input id="confirmar-password-admin" type="password" autoComplete="new-password" minLength={8} maxLength={72}
+                value={confirmacionPassword} onChange={(e) => setConfirmacionPassword(e.target.value)} disabled={guardandoPassword}
+                className="w-full rounded-lg border p-3 outline-none focus:border-[#766B5D]" required />
+            </div>
+            <p className="text-xs text-[#77716A]">Mínimo 8 caracteres. No necesitas conocer la contraseña anterior.</p>
+            {errorPassword && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{errorPassword}</p>}
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={cerrarPassword} disabled={guardandoPassword} className="rounded-lg border px-4 py-2 disabled:opacity-50">Cancelar</button>
+              <button type="submit" disabled={guardandoPassword} className="rounded-lg bg-[#393632] px-4 py-2 font-semibold text-white disabled:opacity-50">
+                {guardandoPassword ? "Guardando..." : "Guardar contraseña"}
+              </button>
+            </div>
+          </form>
+        </CuadroDialogo>
+      )}
     </div>
   );
 }

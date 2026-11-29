@@ -1,5 +1,6 @@
 import { useState } from "react";
 import useEnvios from "../../../hooks/useEnvios";
+import { useDialogos } from "../../../hooks/useDialogos";
 
 const estados = [
   "PREPARACION",
@@ -17,6 +18,7 @@ const couriers = [
 ];
 
 export default function AdminEnviosPage() {
+  const { avisar } = useDialogos();
   const {
     envio,
     cargando,
@@ -37,7 +39,7 @@ export default function AdminEnviosPage() {
     e.preventDefault();
 
     if (!pedidoId || Number(pedidoId) <= 0) {
-      alert("Ingresa un ID de pedido válido.");
+      await avisar("Ingresa un ID de pedido válido.");
       return;
     }
 
@@ -55,7 +57,7 @@ export default function AdminEnviosPage() {
     if (!envio) return;
 
     if (!courier.trim() || !trackingNumber.trim()) {
-      alert("Debes ingresar el courier y el número de seguimiento.");
+      await avisar("Debes ingresar el courier y el número de seguimiento.");
       return;
     }
 
@@ -65,7 +67,7 @@ export default function AdminEnviosPage() {
         trackingNumber,
       })
     ) {
-      alert("Información de seguimiento actualizada.");
+      await avisar("Información de seguimiento actualizada.");
     }
   };
 
@@ -78,7 +80,7 @@ export default function AdminEnviosPage() {
         incidencia,
       })
     ) {
-      alert("Estado del envío actualizado correctamente.");
+      await avisar("Estado del envío actualizado correctamente.");
     }
   };
 
@@ -88,7 +90,7 @@ export default function AdminEnviosPage() {
     const resultado = await generarEtiqueta(envio.id);
 
     if (resultado) {
-      alert("Etiqueta generada correctamente.");
+      await avisar("Etiqueta generada correctamente.");
     }
   };
 

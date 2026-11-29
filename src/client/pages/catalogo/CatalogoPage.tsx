@@ -18,6 +18,7 @@ import InventarioService, {
 import CarritoService from "../../../services/CarritoService";
 import ResenasSection from "../../resenas/ResenasSection";
 import { getUsuario } from "../../../lib/auth";
+import CuadroDialogo from "../../../components/CuadroDialogo";
 
 export default function CatalogoPage() {
   const { productos, cargando, error } = useProductos();
@@ -346,8 +347,12 @@ export default function CatalogoPage() {
 
       {/* MODAL DE TALLAS */}
       {productoSeleccionado && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+        <CuadroDialogo
+          abierto={Boolean(productoSeleccionado)}
+          alCambiar={(abierto) => { if (!abierto) setProductoSeleccionado(null); }}
+          titulo={`Tallas de ${productoSeleccionado.nombre}`}
+          descripcion="Selecciona una talla y cantidad para agregar la zapatilla al carrito."
+        >
             <button
               onClick={() => setProductoSeleccionado(null)}
               className="absolute right-4 top-4 rounded-full p-2 hover:bg-[#EAE6DF]"
@@ -463,14 +468,18 @@ export default function CatalogoPage() {
             >
               {agregando ? "Agregando..." : "Confirmar y agregar al carrito"}
             </button>
-          </div>
-        </div>
+        </CuadroDialogo>
       )}
 
       {/* MODAL DE RESEÑAS */}
       {zapatillaResenas && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+        <CuadroDialogo
+          abierto={Boolean(zapatillaResenas)}
+          alCambiar={(abierto) => { if (!abierto) setZapatillaResenas(null); }}
+          titulo={`Reseñas de ${zapatillaResenas.nombre}`}
+          descripcion="Consulta las opiniones y publica una reseña si tienes una compra válida."
+          amplio
+        >
             <button
               onClick={() => setZapatillaResenas(null)}
               className="absolute right-4 top-4 rounded-full p-2 hover:bg-[#EAE6DF]"
@@ -488,8 +497,7 @@ export default function CatalogoPage() {
             </h2>
 
             <ResenasSection zapatillaId={Number(zapatillaResenas.id)} />
-          </div>
-        </div>
+        </CuadroDialogo>
       )}
     </main>
   );

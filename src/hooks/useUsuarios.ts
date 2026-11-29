@@ -87,6 +87,12 @@ export function useUsuarios() {
     }
   };
 
+  // CAMBIAR CONTRASEÑA DESDE EL PANEL ADMINISTRADOR
+  const cambiarPasswordUsuario = async (id: number, password: string): Promise<void> => {
+    // No registrar el cuerpo de esta petición: contiene una contraseña.
+    await usuariosApi.patch(`/${id}/password`, { password });
+  };
+
   // DESACTIVAR USUARIO
   // Pendiente: implementar el endpoint correspondiente en el backend.
   const desactivarUsuario = async (_rut: string) => {
@@ -110,6 +116,7 @@ export function useUsuarios() {
     cargarUsuarios,
     buscarUsuarios,
     actualizarUsuario,
+    cambiarPasswordUsuario,
     desactivarUsuario,
   };
 }

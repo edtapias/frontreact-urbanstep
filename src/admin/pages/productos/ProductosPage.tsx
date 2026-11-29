@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { isAxiosError } from "axios";
+import { useDialogos } from "../../../hooks/useDialogos";
 
 import useProductos from "../../../hooks/useProductos";
 
-import type {
-  Producto,
-  ProductoPayload,
+import ProductosService, {
+  type Producto,
+  type ProductoPayload,
+  type Categoria,
 } from "../../../services/productosService";
 
 import InventarioService, {
@@ -15,7 +17,7 @@ import InventarioService, {
 
 type TallaStock = {
   talla: string;
-  stock: number;
+  stock: string;
 };
 
 const formularioInicial: ProductoPayload = {
@@ -28,12 +30,13 @@ const formularioInicial: ProductoPayload = {
   talla: "",
   destacado: false,
   categoria: {
-    id: 1,
+    id: 0,
     nombre: "",
   },
 };
 
 export default function ProductosPage() {
+  const { avisar, confirmar } = useDialogos();
   const {
     productos,
     cargando,
@@ -46,16 +49,22 @@ export default function ProductosPage() {
   const [inventario, setInventario] = useState<Inventario[]>([]);
   const [cargandoInventario, setCargandoInventario] = useState(true);
   const [errorInventario, setErrorInventario] = useState("");
+  const [categorias, setCategorias] = useState<Categoria[]>([]);
+  const [cargandoCategorias, setCargandoCategorias] = useState(true);
+  const [errorCategorias, setErrorCategorias] = useState("");
 
   const [formulario, setFormulario] =
     useState<ProductoPayload>(formularioInicial);
+  const categoriaSeleccionada = categorias.find(
+    (categoria) => categoria.id === Number(formulario.categoria.id)
+  );
 
   // El precio se maneja como texto para poder dejar el campo vacío
   // mientras se escribe, en lugar de mostrar siempre un 0.
   const [precioTexto, setPrecioTexto] = useState("");
 
   const [tallas, setTallas] = useState<TallaStock[]>([
-    { talla: "", stock: 0 },
+    { talla: "", stock: "" },
   ]);
 
   const [productoEditando, setProductoEditando] =
@@ -151,8 +160,22 @@ export default function ProductosPage() {
     }
   }, []);
 
+  const cargarCategorias = useCallback(async () => {
+    try {
+      setCargandoCategorias(true);
+      setErrorCategorias("");
+      setCategorias(await ProductosService.listarCategorias());
+    } catch (err) {
+      console.error("Error al cargar categorías:", err);
+      setErrorCategorias("No se pudieron cargar las categorías. Comprueba la conexión.");
+    } finally {
+      setCargandoCategorias(false);
+    }
+  }, []);
+
   useEffect(() => {
     cargarInventario();
+    cargarCategorias();
 
     const intervalo = window.setInterval(() => {
       if (document.visibilityState === "visible") {
@@ -176,7 +199,7 @@ export default function ProductosPage() {
         actualizarAlVolver
       );
     };
-  }, [cargarInventario]);
+  }, [cargarInventario, cargarCategorias]);
 
   // Obtener stock real de una zapatilla
   const obtenerStockReal = (zapatillaId: number): number => {
@@ -210,7 +233,7 @@ export default function ProductosPage() {
   const cambiarTalla = (
     indice: number,
     campo: keyof TallaStock,
-    valor: string | number
+    valor: string
   ) => {
     setTallas((actual) =>
       actual.map((item, i) =>
@@ -225,14 +248,14 @@ export default function ProductosPage() {
   const agregarTalla = () => {
     setTallas((actual) => [
       ...actual,
-      { talla: "", stock: 0 },
+      { talla: "", stock: "" },
     ]);
   };
 
   // Eliminar talla
-  const eliminarTalla = (indice: number) => {
+  const eliminarTalla = async (indice: number) => {
     if (tallas.length === 1) {
-      alert("Debes mantener al menos una talla.");
+      await avisar("Debes mantener al menos una talla.");
       return;
     }
 
@@ -249,7 +272,7 @@ export default function ProductosPage() {
     });
 
     setPrecioTexto("");
-    setTallas([{ talla: "", stock: 0 }]);
+    setTallas([{ talla: "", stock: "" }]);
     setProductoEditando(null);
     setMostrarFormulario(false);
 
@@ -294,7 +317,7 @@ export default function ProductosPage() {
     setTallas([
       {
         talla: producto.talla,
-        stock: obtenerStockReal(producto.id),
+        stock: String(obtenerStockReal(producto.id)),
       },
     ]);
 
@@ -311,7 +334,12 @@ export default function ProductosPage() {
     if (guardando || validandoImagen || errorImagen) return;
 
     if (tallas.length === 0) {
-      alert("Debes ingresar al menos una talla.");
+      await avisar("Debes ingresar al menos una talla.");
+      return;
+    }
+
+    if (tallas.some((item) => item.stock.trim() === "")) {
+      await avisar("Ingresa el stock de cada talla. Puedes escribir 0 si no hay unidades.");
       return;
     }
 
@@ -321,7 +349,7 @@ export default function ProductosPage() {
     }));
 
     if (tallasNormalizadas.some((item) => !item.talla)) {
-      alert("Debes completar todas las tallas.");
+      await avisar("Debes completar todas las tallas.");
       return;
     }
 
@@ -333,7 +361,7 @@ export default function ProductosPage() {
           item.stock < 0
       )
     ) {
-      alert("El stock debe ser un número entero mayor o igual a cero.");
+      await avisar("El stock debe ser un número entero mayor o igual a cero.");
       return;
     }
 
@@ -342,7 +370,7 @@ export default function ProductosPage() {
     );
 
     if (new Set(tallasUnicas).size !== tallasUnicas.length) {
-      alert("No puedes ingresar la misma talla más de una vez.");
+      await avisar("No puedes ingresar la misma talla más de una vez.");
       return;
     }
 
@@ -350,7 +378,7 @@ export default function ProductosPage() {
       !formulario.nombre.trim() ||
       !formulario.marca.trim()
     ) {
-      alert("Completa el nombre y la marca del producto.");
+      await avisar("Completa el nombre y la marca del producto.");
       return;
     }
 
@@ -359,7 +387,7 @@ export default function ProductosPage() {
     const imagenFinal = formulario.imagenUrl.trim();
 
     if (!imagenFinal.trim()) {
-      alert("Debes seleccionar una imagen para la zapatilla.");
+      await avisar("Debes seleccionar una imagen para la zapatilla.");
       return;
     }
 
@@ -372,15 +400,12 @@ export default function ProductosPage() {
       !Number.isFinite(Number(formulario.precio)) ||
       Number(formulario.precio) <= 0
     ) {
-      alert("El precio debe ser mayor que cero.");
+      await avisar("El precio debe ser mayor que cero.");
       return;
     }
 
-    if (
-      !Number.isInteger(Number(formulario.categoria.id)) ||
-      Number(formulario.categoria.id) <= 0
-    ) {
-      alert("Ingresa un ID de categoría válido.");
+    if (cargandoCategorias || errorCategorias || !categoriaSeleccionada) {
+      await avisar("Selecciona una categoría válida de la lista antes de guardar.");
       return;
     }
 
@@ -405,8 +430,8 @@ export default function ProductosPage() {
         talla: tallasNormalizadas[0].talla,
         destacado: Boolean(formulario.destacado),
         categoria: {
-          id: Number(formulario.categoria.id),
-          nombre: formulario.categoria.nombre,
+          id: categoriaSeleccionada.id,
+          nombre: categoriaSeleccionada.nombre,
         },
       };
 
@@ -438,7 +463,7 @@ export default function ProductosPage() {
 
       await cargarInventario();
 
-      alert(
+      await avisar(
         productoEditando !== null
           ? "Producto actualizado correctamente."
           : modeloExistente
@@ -453,7 +478,7 @@ export default function ProductosPage() {
         err
       );
 
-      alert(
+      await avisar(
         err instanceof Error
           ? err.message
           : "No se pudieron guardar los productos."
@@ -467,22 +492,22 @@ export default function ProductosPage() {
 
   // Eliminar producto
   const eliminarProducto = async (id: number) => {
-    const confirmar = window.confirm(
+    const aceptado = await confirmar(
       "¿Estás seguro de que deseas eliminar este producto? También se eliminarán todas sus tallas, existencias y movimientos de inventario. Esta acción no se puede deshacer."
     );
 
-    if (!confirmar) return;
+    if (!aceptado) return;
 
     try {
       const resultado = await eliminar(id);
 
       if (resultado) {
-        alert("Producto eliminado correctamente.");
+        await avisar("Producto eliminado correctamente.", "Producto eliminado");
         await cargarInventario();
       }
     } catch (err) {
       console.error("Error al eliminar producto:", err);
-      alert("No se pudo eliminar el producto.");
+      await avisar("No se pudo eliminar el producto.", "No se pudo eliminar");
     }
   };
 
@@ -655,50 +680,56 @@ export default function ProductosPage() {
               </div>
 
               {/* CATEGORÍA */}
-              <div>
-                <label className="mb-1 block text-sm font-medium">
-                  ID de categoría
+              <div className="md:col-span-2">
+                <label htmlFor="categoria-producto" className="mb-1 block text-sm font-medium">
+                  Categoría
                 </label>
 
-                <input
+                <select
+                  id="categoria-producto"
                   required
-                  type="number"
-                  min="1"
-                  value={formulario.categoria.id}
-                  onChange={(e) =>
+                  value={formulario.categoria.id || ""}
+                  disabled={cargandoCategorias || guardando || Boolean(errorCategorias) || categorias.length === 0}
+                  onChange={(e) => {
+                    const categoria = categorias.find((item) => item.id === Number(e.target.value));
                     setFormulario((actual) => ({
                       ...actual,
-                      categoria: {
-                        ...actual.categoria,
-                        id: Number(e.target.value),
-                      },
-                    }))
-                  }
-                  className="w-full rounded-lg border p-3 outline-none focus:border-black"
-                />
-              </div>
-
-              {/* NOMBRE CATEGORÍA */}
-              <div>
-                <label className="mb-1 block text-sm font-medium">
-                  Nombre de categoría
-                </label>
-
-                <input
-                  required
-                  value={formulario.categoria.nombre}
-                  onChange={(e) =>
-                    setFormulario((actual) => ({
-                      ...actual,
-                      categoria: {
-                        ...actual.categoria,
-                        nombre: e.target.value,
-                      },
-                    }))
-                  }
-                  className="w-full rounded-lg border p-3 outline-none focus:border-black"
-                  placeholder="Ej: Running"
-                />
+                      categoria: categoria
+                        ? { id: categoria.id, nombre: categoria.nombre }
+                        : { ...formularioInicial.categoria },
+                    }));
+                  }}
+                  className="w-full rounded-lg border bg-white p-3 outline-none focus:border-black disabled:bg-gray-100 disabled:text-gray-500"
+                  aria-describedby={errorCategorias ? "error-categorias" : undefined}
+                >
+                  <option value="" disabled>
+                    {cargandoCategorias ? "Cargando categorías..." : "Selecciona una categoría"}
+                  </option>
+                  {formulario.categoria.id > 0 && !categoriaSeleccionada && (
+                    <option value={formulario.categoria.id} disabled>
+                      Categoría no disponible: selecciona otra
+                    </option>
+                  )}
+                  {categorias.map((categoria) => (
+                    <option key={categoria.id} value={categoria.id}>
+                      {categoria.nombre}
+                    </option>
+                  ))}
+                </select>
+                {errorCategorias ? (
+                  <div className="mt-2 text-sm">
+                    <p id="error-categorias" role="alert" className="text-red-600">{errorCategorias}</p>
+                    <button type="button" onClick={cargarCategorias} disabled={cargandoCategorias} className="mt-1 underline disabled:opacity-50">
+                      Reintentar cargar categorías
+                    </button>
+                  </div>
+                ) : !cargandoCategorias && categorias.length === 0 ? (
+                  <p role="status" className="mt-2 text-sm text-amber-700">
+                    No hay categorías disponibles. Debe existir al menos una categoría para registrar zapatillas.
+                  </p>
+                ) : (
+                  <p className="mt-2 text-xs text-gray-500">El ID y el nombre se guardan automáticamente según la categoría elegida.</p>
+                )}
               </div>
 
               {/* SELECCIONAR IMAGEN */}
@@ -821,11 +852,13 @@ export default function ProductosPage() {
                           min="0"
                           step="1"
                           value={item.stock}
+                          inputMode="numeric"
+                          onFocus={(e) => e.currentTarget.select()}
                           onChange={(e) =>
                             cambiarTalla(
                               indice,
                               "stock",
-                              Number(e.target.value)
+                              e.target.value
                             )
                           }
                           className="w-full rounded-lg border bg-white p-3 outline-none focus:border-black"
@@ -889,7 +922,7 @@ export default function ProductosPage() {
             <div className="mt-6 flex flex-wrap gap-3">
               <button
                 type="submit"
-                disabled={guardando || validandoImagen || Boolean(errorImagen)}
+                disabled={guardando || validandoImagen || Boolean(errorImagen) || cargandoCategorias || Boolean(errorCategorias) || categorias.length === 0}
                 className="rounded-lg bg-black px-6 py-3 font-semibold text-white hover:bg-gray-800 disabled:opacity-50"
               >
                 {validandoImagen
