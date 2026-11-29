@@ -1,3 +1,4 @@
+/** Comparte los datos, las acciones y los estados de envios entre componentes. */
 
 import { useCallback, useState } from "react";
 import EnviosService from "../services/EnviosService";
@@ -10,6 +11,7 @@ import type {
   CotizacionEnvio,
 } from "../services/EnviosService";
 
+/** Comparte los datos, las acciones y los estados de envios entre componentes. */
 export function useEnvios() {
   const [envios, setEnvios] = useState<Envio[]>([]);
   const [envio, setEnvio] = useState<Envio | null>(null);
@@ -23,6 +25,7 @@ export function useEnvios() {
   const [error, setError] = useState<string>("");
 
   // Consultar envío por ID de pedido
+  /** Consulta el envío asociado al pedido indicado. */
   const consultarPorPedido = async (pedidoId: number): Promise<Envio | null> => {
     try {
       setCargando(true);
@@ -43,6 +46,7 @@ export function useEnvios() {
   };
 
   // Cotizar costo de envío
+  /** Solicita el costo de envío para el destino indicado. */
   const cotizar = async (
     region: string,
     comuna: string
@@ -66,6 +70,7 @@ export function useEnvios() {
   };
 
   // Registrar un envío
+  /** Valida y registra los datos enviados. */
   const registrar = async (datos: CrearEnvioDTO): Promise<boolean> => {
     try {
       setCargando(true);
@@ -87,6 +92,7 @@ export function useEnvios() {
   };
 
   // Asignar courier y número de seguimiento
+  /** Guarda el transportista y el número de seguimiento del envío. */
   const asignarTracking = async (
     id: number,
     datos: TrackingDTO
@@ -115,6 +121,7 @@ export function useEnvios() {
   };
 
   // Actualizar estado e incidencias
+  /** Guarda el nuevo estado del registro indicado. */
   const actualizarEstado = async (
     id: number,
     datos: ActualizarEstadoDTO
@@ -143,6 +150,7 @@ export function useEnvios() {
   };
 
   // Generar etiqueta de despacho
+  /** Solicita la etiqueta del envío. */
   const generarEtiqueta = async (id: number): Promise<boolean> => {
     try {
       setCargando(true);
@@ -162,6 +170,7 @@ export function useEnvios() {
   };
 
   // Limpiar mensajes y datos de consulta
+  /** Retira el estado temporal utilizado por la operación. */
   const limpiar = useCallback(() => {
     setError("");
     setEnvio(null);

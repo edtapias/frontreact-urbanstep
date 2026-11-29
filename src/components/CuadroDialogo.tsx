@@ -1,3 +1,4 @@
+/** Presenta contenido accesible dentro del Alert Dialog compartido. */
 import type { ReactNode } from "react";
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "./ui/alert-dialog";
 

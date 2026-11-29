@@ -1,3 +1,4 @@
+/** Gestiona la sesión local y notifica sus cambios a la interfaz. */
 /** Lectura y escritura centralizada de la sesión JWT. */
 export const TOKEN_KEY = "token";
 export const USER_KEY = "usuario";
@@ -10,6 +11,7 @@ export interface DatosSesion {
   token?: string;
 }
 
+/** Lee los datos del usuario guardados en el navegador. */
 export function getUsuario<T = DatosSesion>(): T | null {
   try {
     const guardado = localStorage.getItem(USER_KEY);
@@ -19,6 +21,7 @@ export function getUsuario<T = DatosSesion>(): T | null {
   }
 }
 
+/** Obtiene el JWT de la sesión local. */
 export function getToken(): string | null {
   const token = localStorage.getItem(TOKEN_KEY) || getUsuario()?.token;
   return typeof token === "string" && token.trim() ? token.trim() : null;
@@ -39,6 +42,7 @@ export function tokenExpirado(token: string | null = getToken()): boolean {
   }
 }
 
+/** Guarda el token y los datos del usuario y notifica el cambio de sesión. */
 export function guardarSesion<T extends object>(datos: T & { token: string }): void {
   // Nunca reutilizar el token de una cuenta anterior al iniciar sesión.
   if (typeof datos.token !== "string" || tokenExpirado(datos.token)) {
@@ -51,6 +55,7 @@ export function guardarSesion<T extends object>(datos: T & { token: string }): v
   window.dispatchEvent(new Event(EVENTO_SESION_CAMBIADA));
 }
 
+/** Actualiza los datos locales del usuario sin reemplazar su token. */
 export function guardarUsuario<T extends object>(usuario: T): void {
   const token = getToken();
   if (tokenExpirado(token)) {
@@ -61,12 +66,14 @@ export function guardarUsuario<T extends object>(usuario: T): void {
   window.dispatchEvent(new Event(EVENTO_SESION_CAMBIADA));
 }
 
+/** Elimina la sesión local y vuelve al acceso de usuarios. */
 export function cerrarSesion(): void {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
   window.dispatchEvent(new Event(EVENTO_SESION_CAMBIADA));
 }
 
+/** Escucha el cierre de sesión y devuelve una función para retirar el aviso. */
 export function escucharCierreSesion(callback: () => void): () => void {
   window.addEventListener(EVENTO_SESION_CAMBIADA, callback);
   window.addEventListener("storage", callback);

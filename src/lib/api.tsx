@@ -1,11 +1,14 @@
+/** Centraliza las llamadas al Gateway, el JWT y el control de sesiones vencidas. */
 import axios, { type InternalAxiosRequestConfig } from "axios";
 import { cerrarSesion, getToken, tokenExpirado } from "./auth";
 
+/** Identifica solicitudes públicas que no necesitan una sesión. */
 const esRutaPublica = (url: string) =>
   /\/usuarios\/(login|registro)\/?(?:\?|$)/.test(url);
 
 let redirigiendo = false;
 
+/** Cierra la sesión local y avisa que sus credenciales dejaron de ser válidas. */
 function sesionExpirada(): void {
   cerrarSesion();
   if (!redirigiendo && window.location.pathname !== "/login") {
@@ -14,6 +17,7 @@ function sesionExpirada(): void {
   }
 }
 
+/** Obtiene el token de sesión aplicable a la solicitud. */
 function obtenerTokenPeticion(url: string): string | null {
   // El login y el registro no deben llevar credenciales de una sesión anterior.
   if (esRutaPublica(url)) return null;
@@ -25,6 +29,7 @@ function obtenerTokenPeticion(url: string): string | null {
   return token;
 }
 
+/** Crea un cliente HTTP que usa el Gateway y adjunta el JWT cuando corresponde. */
 export function crearClienteApi(baseURL: string, headers: Record<string, string> = {}) {
   const cliente = axios.create({
     baseURL,
@@ -32,6 +37,7 @@ export function crearClienteApi(baseURL: string, headers: Record<string, string>
     timeout: 15000,
   });
 
+  /** Prepara las solicitudes HTTP antes de enviarlas al servidor. */
   cliente.interceptors.request.use((config: InternalAxiosRequestConfig) => {
     const url = `${config.baseURL ?? ""}${config.url ?? ""}`;
     const token = obtenerTokenPeticion(url);
@@ -39,6 +45,7 @@ export function crearClienteApi(baseURL: string, headers: Record<string, string>
     return config;
   });
 
+  /** Procesa las respuestas HTTP y comunica los errores sin alterar las operaciones solicitadas. */
   cliente.interceptors.response.use(
     (respuesta) => respuesta,
     (error: unknown) => {

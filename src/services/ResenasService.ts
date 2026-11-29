@@ -1,3 +1,4 @@
+/** Comunica la interfaz con las operaciones del backend mediante el Gateway. */
 
 import { apiFetch } from "../lib/api";
 
@@ -26,6 +27,7 @@ type EstadoModeracion = "APROBADA" | "RECHAZADA";
 
 export const ResenasService = {
 
+  /** Registra un nuevo elemento con los datos recibidos. */
   async crear(datos: NuevaResena): Promise<Resena> {
     if (!datos.pedidoId || !datos.zapatillaId || !datos.usuarioId)
       throw new Error("Faltan datos de la compra");
@@ -48,6 +50,7 @@ export const ResenasService = {
     return respuesta.json();
   },
 
+  /** Consulta las reseñas asociadas a la zapatilla indicada. */
   async obtenerPorZapatilla(
     zapatillaId: number,
     puntuacion?: number
@@ -62,6 +65,7 @@ export const ResenasService = {
     return respuesta.json();
   },
 
+  /** Consulta las reseñas que esperan moderación. */
   async obtenerPendientes(): Promise<Resena[]> {
     const respuesta = await apiFetch(`${API_URL}/pendientes`);
 
@@ -70,6 +74,7 @@ export const ResenasService = {
     return respuesta.json();
   },
 
+  /** Envía la decisión de moderación y actualiza las reseñas. */
   async moderar(id: number, estado: EstadoModeracion): Promise<Resena> {
     const respuesta = await apiFetch(`${API_URL}/${id}/moderar`, {
       method: "PATCH",

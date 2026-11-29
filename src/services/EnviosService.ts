@@ -1,3 +1,4 @@
+/** Comunica la interfaz con las operaciones del backend mediante el Gateway. */
 
 import { crearClienteApi } from "../lib/api";
 
@@ -44,6 +45,7 @@ export interface ActualizarEstadoDTO {
 }
 
 const EnviosService = {
+  /** Solicita el costo de envío para el destino indicado. */
   cotizar: async (
     region: string,
     comuna: string
@@ -55,16 +57,19 @@ const EnviosService = {
     return data;
   },
 
+  /** Valida y registra los datos enviados. */
   registrar: async (envio: CrearEnvioDTO): Promise<Envio> => {
     const { data } = await enviosApi.post("", envio);
     return data;
   },
 
+  /** Consulta el envío asociado al pedido indicado. */
   consultarPorPedido: async (pedidoId: number): Promise<Envio> => {
     const { data } = await enviosApi.get(`/pedido/${pedidoId}`);
     return data;
   },
 
+  /** Guarda el transportista y el número de seguimiento del envío. */
   asignarTracking: async (
     id: number,
     datos: TrackingDTO
@@ -73,6 +78,7 @@ const EnviosService = {
     return data;
   },
 
+  /** Guarda el nuevo estado del registro indicado. */
   actualizarEstado: async (
     id: number,
     datos: ActualizarEstadoDTO
@@ -81,6 +87,7 @@ const EnviosService = {
     return data;
   },
 
+  /** Solicita la etiqueta del envío. */
   generarEtiqueta: async (
     id: number
   ): Promise<{ mensaje: string; url_descarga: string }> => {

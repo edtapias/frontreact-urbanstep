@@ -1,3 +1,4 @@
+/** Presenta la página de admin pedidos y coordina sus acciones y estados. */
 
 import { useEffect, useState } from "react";
 import { useDialogos } from "../../hooks/useDialogos";
@@ -5,6 +6,7 @@ import PedidoService, {
   type Pedido,
 } from "../../services/PedidoService";
 
+/** Presenta la página de admin pedidos y coordina sus acciones y estados. */
 function AdminPedidosPage() {
   const { avisar } = useDialogos();
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
@@ -13,6 +15,7 @@ function AdminPedidosPage() {
   const [actualizando, setActualizando] = useState<number | null>(null);
 
   // Cargar pedidos desde el backend
+  /** Consulta los pedidos y actualiza la lista, la carga y los errores. */
   const cargarPedidos = async () => {
     try {
       setCargando(true);
@@ -28,11 +31,13 @@ function AdminPedidosPage() {
     }
   };
 
+  /** Sincroniza la vista con cambios externos y retira sus efectos cuando corresponde. */
   useEffect(() => {
     cargarPedidos();
   }, []);
 
   // Actualizar estado de un pedido
+  /** Envía el nuevo estado y actualiza la información mostrada. */
   const cambiarEstado = async (id: number, estado: string) => {
     try {
       setActualizando(id);

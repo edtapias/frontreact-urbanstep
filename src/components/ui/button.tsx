@@ -1,3 +1,4 @@
+/** Comparte las variantes visuales del botón reutilizable. */
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
@@ -39,6 +40,7 @@ const buttonVariants = cva(
   }
 )
 
+/** Aplica variantes visuales y permite reutilizar el botón con otros elementos. */
 function Button({
   className,
   variant = "default",

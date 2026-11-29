@@ -1,3 +1,4 @@
+/** Comparte la navegación y la estructura visual entre las páginas de esta sección. */
 
 import { Link, Outlet, useNavigate, useLocation } from "react-router";
 import { cerrarSesion } from "../../lib/auth";
@@ -24,6 +25,7 @@ const opciones = [
   ["Reportes", "/admin/reportes", BarChart3],
 ];
 
+/** Comparte la navegación y la estructura visual entre las páginas de esta sección. */
 export default function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();

@@ -1,3 +1,4 @@
+/** Comunica la interfaz con las operaciones del backend mediante el Gateway. */
 
 import { crearClienteApi } from "../lib/api";
 
@@ -36,11 +37,13 @@ export interface Pago {
 }
 
 const PagoService = {
+  /** Registra el intento de pago y devuelve su estado inicial. */
   async iniciar(datos: PagoRequest): Promise<Pago> {
     const response = await pagoApi.post<Pago>("/iniciar", datos);
     return response.data;
   },
 
+  /** Solicita el procesamiento del pago indicado. */
   async procesar(
     pagoId: number,
     aprobado: boolean
@@ -56,6 +59,7 @@ const PagoService = {
     return response.data;
   },
 
+  /** Devuelve los registros anteriores del cliente indicado. */
   async historial(usuarioId: number): Promise<Pago[]> {
     const response = await pagoApi.get<Pago[]>(
       `/usuario/${usuarioId}`

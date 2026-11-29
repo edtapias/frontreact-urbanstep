@@ -1,3 +1,4 @@
+/** Presenta la página de usuarios admin y coordina sus acciones y estados. */
 
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -6,6 +7,7 @@ import { Search, Users, RefreshCw, KeyRound, X } from "lucide-react";
 import { useUsuarios, type UsuarioAdmin } from "../../../hooks/useUsuarios";
 import { useDialogos } from "../../../hooks/useDialogos";
 import CuadroDialogo from "../../../components/CuadroDialogo";
+/** Presenta la página de usuarios admin y coordina sus acciones y estados. */
 export default function UsuariosAdminPage() {
   const { avisar } = useDialogos();
   const {
@@ -24,6 +26,7 @@ export default function UsuariosAdminPage() {
   const [guardandoPassword, setGuardandoPassword] = useState(false);
   const [errorPassword, setErrorPassword] = useState("");
 
+  /** Abre el formulario del usuario y limpia las contraseñas anteriores. */
   const abrirPassword = (usuario: UsuarioAdmin) => {
     setPassword("");
     setConfirmacionPassword("");
@@ -31,6 +34,7 @@ export default function UsuariosAdminPage() {
     setUsuarioPassword(usuario);
   };
 
+  /** Cierra el formulario y borra las contraseñas si no hay una solicitud pendiente. */
   const cerrarPassword = () => {
     if (guardandoPassword) return;
     setUsuarioPassword(null);
@@ -39,6 +43,7 @@ export default function UsuariosAdminPage() {
     setErrorPassword("");
   };
 
+  /** Valida ambas contraseñas y solicita el cambio mediante el Gateway. */
   const guardarPassword = async (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault();
     if (!usuarioPassword?.id || guardandoPassword) return;
@@ -71,6 +76,7 @@ export default function UsuariosAdminPage() {
     }
   };
 
+  /** Busca los registros que coinciden con el criterio recibido. */
   const buscar = () => {
     buscarUsuarios(busqueda);
   };
@@ -173,7 +179,7 @@ export default function UsuariosAdminPage() {
                   >
                     <td className="p-4">{usuario.rut}</td>
                     <td className="p-4 font-semibold">
-                      {usuario.nombre}
+                      {[usuario.nombre, usuario.apellidoPaterno, usuario.apellidoMaterno].filter(Boolean).join(" ")}
                     </td>
                     <td className="p-4">{usuario.correo}</td>
                     <td className="p-4">

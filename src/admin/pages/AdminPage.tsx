@@ -1,3 +1,4 @@
+/** Presenta la página de admin y coordina sus acciones y estados. */
 
 import { useCallback, useEffect, useState } from "react";
 import { crearClienteApi } from "../../lib/api";
@@ -22,6 +23,7 @@ interface ReporteVentas {
 const API = "/api";
 const api = crearClienteApi(API);
 
+/** Extrae una lista aunque la respuesta del servidor utilice diferentes envoltorios. */
 const obtenerLista = (data: any): any[] => {
   if (Array.isArray(data)) return data;
   if (Array.isArray(data?.content)) return data.content;
@@ -32,10 +34,12 @@ const obtenerLista = (data: any): any[] => {
   return [];
 };
 
+/** Obtiene una fecha válida para filtrar o mostrar los registros. */
 const obtenerFecha = (fecha: Date) => {
   return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}-${String(fecha.getDate()).padStart(2, "0")}`;
 };
 
+/** Identifica el mes correspondiente a una fecha. */
 const obtenerMes = (fecha: Date) => {
   return fecha.toLocaleDateString("es-CL", {
     month: "long",
@@ -43,6 +47,7 @@ const obtenerMes = (fecha: Date) => {
   });
 };
 
+/** Elige el color visual correspondiente al estado. */
 const obtenerEstadoColor = (estado: string) => {
   switch (estado?.toUpperCase()) {
     case "PAGADO":
@@ -56,6 +61,7 @@ const obtenerEstadoColor = (estado: string) => {
   }
 };
 
+/** Presenta la página de admin y coordina sus acciones y estados. */
 export default function AdminPage() {
   const [mesSeleccionado, setMesSeleccionado] = useState(() => {
     const hoy = new Date();
@@ -77,6 +83,7 @@ export default function AdminPage() {
 
   const mes = obtenerMes(mesSeleccionado);
 
+  /** Cambia el período del resumen y actualiza sus datos. */
   const cambiarMes = (cantidad: number) => {
     setMesSeleccionado(
       new Date(
@@ -87,6 +94,7 @@ export default function AdminPage() {
     );
   };
 
+  /** Consulta los datos necesarios para actualizar el resumen administrativo. */
   const cargarDashboard = useCallback(async () => {
     setCargando(true);
     setError("");
@@ -139,6 +147,7 @@ export default function AdminPage() {
     }
   }, [mesSeleccionado, esMesActual]);
 
+  /** Sincroniza la vista con cambios externos y retira sus efectos cuando corresponde. */
   useEffect(() => {
     cargarDashboard();
   }, [cargarDashboard]);
@@ -157,6 +166,7 @@ export default function AdminPage() {
     })
     .slice(0, 5);
 
+  /** Presenta un importe en pesos chilenos. */
   const formatoMoneda = (valor: number) =>
     valor.toLocaleString("es-CL", {
       style: "currency",

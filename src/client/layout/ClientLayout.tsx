@@ -1,3 +1,4 @@
+/** Comparte la navegación y la estructura visual entre las páginas de esta sección. */
 
 import { useState } from "react";
 import { useSesion } from "../../hooks/useSesion";
@@ -15,15 +16,17 @@ import {
 const enlaces = [
   ["Inicio", "/"],
   ["Zapatillas", "/catalogo"],
-  ["Nosotros", "/#nosotros"],
-  ["Contacto", "/#contacto"],
+  ["Nosotros", "/nosotros"],
+  ["Contacto", "/#soporte"],
 ];
 
+/** Comparte la navegación y la estructura visual entre las páginas de esta sección. */
 export default function ClientLayout() {
   const [menuAbierto, setMenuAbierto] = useState(false);
   const usuario = useSesion();
   const navigate = useNavigate();
 
+  /** Elimina la sesión local y vuelve al acceso de usuarios. */
   const cerrarSesion = () => {
     finalizarSesion();
     setMenuAbierto(false);

@@ -1,3 +1,4 @@
+/** Comparte los datos, las acciones y los estados de productos entre componentes. */
 import { useCallback, useEffect, useState } from "react";
 import { isAxiosError } from "axios";
 
@@ -8,6 +9,7 @@ import type {
   ProductoPayload,
 } from "../services/productosService";
 
+/** Extrae un mensaje útil de la respuesta de error del catálogo. */
 const mensajeErrorProducto = (err: unknown, defecto: string): string => {
   if (isAxiosError<unknown>(err)) {
     const datos = err.response?.data;
@@ -25,12 +27,14 @@ const mensajeErrorProducto = (err: unknown, defecto: string): string => {
   return defecto;
 };
 
+/** Comparte los datos, las acciones y los estados de productos entre componentes. */
 export function useProductos() {
   const [productos, setProductos] = useState<Producto[]>([]);
   const [cargando, setCargando] = useState<boolean>(true);
   const [error, setError] = useState<string>("");
 
   // LISTAR PRODUCTOS
+  /** Consulta la colección de registros disponible. */
   const listar = useCallback(async () => {
     try {
       setCargando(true);
@@ -48,6 +52,7 @@ export function useProductos() {
   }, []);
 
   // CREAR PRODUCTO: devuelve el producto completo para obtener su ID.
+  /** Registra un nuevo elemento con los datos recibidos. */
   const crear = async (producto: ProductoPayload): Promise<Producto> => {
     try {
       setError("");
@@ -63,6 +68,7 @@ export function useProductos() {
   };
 
   // ACTUALIZAR PRODUCTO
+  /** Guarda los cambios del elemento indicado. */
   const actualizar = async (
     id: number,
     producto: ProductoPayload
@@ -83,6 +89,7 @@ export function useProductos() {
   };
 
   // ELIMINAR PRODUCTO
+  /** Elimina el elemento indicado. */
   const eliminar = async (id: number): Promise<boolean> => {
     try {
       setError("");
@@ -96,6 +103,7 @@ export function useProductos() {
     }
   };
 
+  /** Sincroniza la vista con cambios externos y retira sus efectos cuando corresponde. */
   useEffect(() => {
     listar();
   }, [listar]);

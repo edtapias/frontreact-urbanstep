@@ -1,7 +1,9 @@
+/** Comparte los datos, las acciones y los estados de reportes entre componentes. */
 
 import { useState, useCallback } from "react";
 import ReportesService from "../services/ReportesService";
 
+/** Comparte los datos, las acciones y los estados de reportes entre componentes. */
 export default function useReportes() {
   const [ventas, setVentas] = useState<any>(null);
   const [pedidos, setPedidos] = useState<any[]>([]);
@@ -12,6 +14,7 @@ export default function useReportes() {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  /** Consulta los reportes en paralelo y actualiza sus resultados. */
   const generarReportes = useCallback(
     async (inicio: string, fin: string) => {
       try {

@@ -1,3 +1,4 @@
+/** Presenta la página de carrito y coordina sus acciones y estados. */
 
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
@@ -17,6 +18,7 @@ import CarritoService, {
   type Carrito,
 } from "../../../services/CarritoService";
 
+/** Presenta la página de carrito y coordina sus acciones y estados. */
 export default function CarritoPage() {
   const { confirmar } = useDialogos();
   const navigate = useNavigate();
@@ -33,6 +35,7 @@ export default function CarritoPage() {
     : null;
 
   // Cargar carrito
+  /** Consulta el carrito del usuario y distingue los errores de una lista vacía. */
   const cargarCarrito = async () => {
     if (!clienteId) {
       setCarrito(null);
@@ -55,12 +58,14 @@ export default function CarritoPage() {
     }
   };
 
+  /** Sincroniza la vista con cambios externos y retira sus efectos cuando corresponde. */
   useEffect(() => {
     void cargarCarrito();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Cambiar cantidad
+  /** Solicita otra cantidad y actualiza el carrito con la respuesta. */
   const cambiarCantidad = async (itemId: number, cantidad: number) => {
     if (!clienteId || cantidad < 1 || procesando) return;
 
@@ -89,6 +94,7 @@ export default function CarritoPage() {
   };
 
   // Eliminar producto
+  /** Retira el producto indicado del carrito del cliente. */
   const eliminarProducto = async (itemId: number) => {
     if (!clienteId || procesando) return;
 
@@ -108,6 +114,7 @@ export default function CarritoPage() {
   };
 
   // Vaciar carrito
+  /** Solicita confirmación antes de eliminar todos los productos del carrito. */
   const vaciarCarrito = async () => {
     if (!clienteId || procesando) return;
 
@@ -130,6 +137,7 @@ export default function CarritoPage() {
   };
 
   // Ir a pagar
+  /** Comprueba la sesión y el carrito antes de abrir el pago. */
   const continuarAlPago = () => {
     if (!clienteId) {
       navigate("/login");
@@ -145,6 +153,7 @@ export default function CarritoPage() {
   };
 
   // Formato de precios
+  /** Presenta un precio en pesos chilenos, sin decimales. */
   const formatoPrecio = (precio: number) =>
     new Intl.NumberFormat("es-CL", {
       style: "currency",

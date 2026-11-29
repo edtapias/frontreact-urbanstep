@@ -1,3 +1,4 @@
+/** Presenta la página de inventario y coordina sus acciones y estados. */
 
 import { useCallback, useEffect, useState } from "react";
 import { isAxiosError } from "axios";
@@ -24,7 +25,6 @@ import InventarioService, {
 import CatalogoService, {
   type Zapatilla,
 } from "../../services/CatalogoService";
-import { agruparInventario } from "./agruparInventario.tsx";
 import ProductosService from "../../services/productosService";
 import CuadroDialogo from "../../components/CuadroDialogo";
 import {
@@ -38,6 +38,50 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
+interface ModeloInventario {
+  clave: string;
+  zapatilla?: Zapatilla;
+  registros: Inventario[];
+}
+
+// Unifica espacios y mayúsculas para comparar modelos equivalentes.
+/** Unifica el texto para comparar valores sin diferencias de espacios o mayúsculas. */
+const normalizar = (valor: string) =>
+  valor.trim().replace(/\s+/g, " ").toLocaleLowerCase("es");
+
+// Reúne variantes del mismo modelo y ordena sus tallas y sucursales.
+/** Agrupa variantes del mismo modelo y ordena sus tallas y sucursales. */
+function agruparInventario(inventario: Inventario[], productos: Zapatilla[]): ModeloInventario[] {
+  const catalogo = new Map(productos.map((producto) => [producto.id, producto]));
+  const modelos = new Map<string, ModeloInventario>();
+  for (const registro of inventario) {
+    const zapatilla = catalogo.get(registro.zapatillaId);
+    // La talla y el identificador de cada variante no definen el modelo.
+    const clave = zapatilla
+      ? JSON.stringify([
+          normalizar(zapatilla.nombre), normalizar(zapatilla.marca),
+          normalizar(zapatilla.color ?? ""), zapatilla.categoria?.id ?? null,
+        ])
+      : `id:${registro.zapatillaId}`;
+    let modelo = modelos.get(clave);
+    if (!modelo) {
+      modelo = { clave, zapatilla, registros: [] };
+      modelos.set(clave, modelo);
+    } else if (!modelo.zapatilla?.imagenUrl?.trim() && zapatilla?.imagenUrl?.trim()) {
+      // Aprovecha la fotografía de otra talla cuando la variante principal no tiene imagen.
+      modelo.zapatilla = zapatilla;
+    }
+    modelo.registros.push(registro);
+  }
+  for (const modelo of modelos.values()) {
+    modelo.registros.sort((a, b) =>
+      a.talla.localeCompare(b.talla, "es", { numeric: true }) ||
+      (a.sucursal ?? "").localeCompare(b.sucursal ?? "", "es"));
+  }
+  return [...modelos.values()];
+}
+
+/** Muestra la fotografía del modelo o un icono cuando la imagen no está disponible. */
 function ImagenModelo({ imagenUrl, nombre }: { imagenUrl?: string; nombre: string }) {
   const [imagenFallida, setImagenFallida] = useState<string | null>(null);
   const ruta = imagenUrl?.trim() ?? "";
@@ -66,6 +110,7 @@ function ImagenModelo({ imagenUrl, nombre }: { imagenUrl?: string; nombre: strin
   );
 }
 
+/** Presenta la página de inventario y coordina sus acciones y estados. */
 export default function InventarioPage() {
   const [inventario, setInventario] = useState<Inventario[]>([]);
   const [productos, setProductos] = useState<Zapatilla[]>([]);
@@ -98,6 +143,7 @@ export default function InventarioPage() {
   const [cargandoHistorial, setCargandoHistorial] = useState(false);
 
   // Consultar inventario y catálogo.
+  /** Consulta las existencias y sincroniza los registros mostrados. */
   const cargarInventario = useCallback(async (mostrarCarga = false) => {
     try {
       if (mostrarCarga) {
@@ -127,6 +173,7 @@ export default function InventarioPage() {
   }, []);
 
   // Limpieza explícita para inventario que quedó de eliminaciones anteriores.
+  /** Elimina el registro antiguo después de confirmar la acción. */
   const eliminarHuerfano = async () => {
     if (huerfanoAEliminar === null || eliminandoHuerfano) return;
     try {
@@ -154,6 +201,7 @@ export default function InventarioPage() {
   };
 
   // Primera carga y actualización automática cada 5 segundos.
+  /** Sincroniza la vista con cambios externos y retira sus efectos cuando corresponde. */
   useEffect(() => {
     cargarInventario(true);
 
@@ -163,6 +211,7 @@ export default function InventarioPage() {
       }
     }, 5000);
 
+    /** Actualiza los datos cuando la ventana vuelve a estar activa. */
     const actualizarAlVolver = () => {
       if (document.visibilityState === "visible") {
         cargarInventario(false);
@@ -181,6 +230,7 @@ export default function InventarioPage() {
   }, [cargarInventario]);
 
   // Buscar zapatilla relacionada con el inventario.
+  /** Busca los datos del producto asociado al registro de inventario. */
   const obtenerZapatilla = (zapatillaId: number) => {
     return productos.find((producto) => producto.id === zapatillaId);
   };
@@ -210,6 +260,7 @@ export default function InventarioPage() {
   ).length;
 
   // Abrir formulario de movimiento.
+  /** Prepara el formulario de entrada o salida del registro seleccionado. */
   const abrirMovimiento = (
     item: Inventario,
     tipo: "ENTRADA" | "SALIDA"
@@ -222,6 +273,7 @@ export default function InventarioPage() {
   };
 
   // Registrar entrada o salida manual.
+  /** Valida y guarda el movimiento, después actualiza las existencias. */
   const registrarMovimiento = async (
     e: React.FormEvent<HTMLFormElement>
   ) => {
@@ -290,6 +342,7 @@ export default function InventarioPage() {
   };
 
   // Consultar historial.
+  /** Carga y muestra los movimientos del registro seleccionado. */
   const verHistorial = async (item: Inventario) => {
     try {
       setRegistroSeleccionado(item);
@@ -317,6 +370,7 @@ export default function InventarioPage() {
   };
 
   // Cerrar ventanas.
+  /** Cierra la ventana y limpia su selección y sus mensajes. */
   const cerrarModal = () => {
     setRegistroSeleccionado(null);
     setMostrarHistorial(false);

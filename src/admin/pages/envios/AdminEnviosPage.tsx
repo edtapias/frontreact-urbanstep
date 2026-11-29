@@ -1,3 +1,4 @@
+/** Presenta la página de admin envios y coordina sus acciones y estados. */
 import { useState } from "react";
 import useEnvios from "../../../hooks/useEnvios";
 import { useDialogos } from "../../../hooks/useDialogos";
@@ -17,6 +18,7 @@ const couriers = [
   "Correos de Chile",
 ];
 
+/** Presenta la página de admin envios y coordina sus acciones y estados. */
 export default function AdminEnviosPage() {
   const { avisar } = useDialogos();
   const {
@@ -35,6 +37,7 @@ export default function AdminEnviosPage() {
   const [estado, setEstado] = useState("PREPARACION");
   const [incidencia, setIncidencia] = useState("");
 
+  /** Busca los registros que coinciden con el criterio recibido. */
   const buscar = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -53,6 +56,7 @@ export default function AdminEnviosPage() {
     }
   };
 
+  /** Valida y guarda el transportista y el número de seguimiento. */
   const guardarTracking = async () => {
     if (!envio) return;
 
@@ -71,6 +75,7 @@ export default function AdminEnviosPage() {
     }
   };
 
+  /** Guarda el estado del envío y sus incidencias. */
   const guardarEstado = async () => {
     if (!envio) return;
 
@@ -84,6 +89,7 @@ export default function AdminEnviosPage() {
     }
   };
 
+  /** Solicita el resultado seleccionado y muestra su progreso o sus errores. */
   const generar = async () => {
     if (!envio) return;
 

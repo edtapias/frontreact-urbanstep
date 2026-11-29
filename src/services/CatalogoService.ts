@@ -1,3 +1,4 @@
+/** Comunica la interfaz con las operaciones del backend mediante el Gateway. */
 import { crearClienteApi } from "../lib/api";
 
 const catalogoApi = crearClienteApi("/api/zapatillas");
@@ -18,6 +19,7 @@ export interface Zapatilla {
 }
 
 const CatalogoService = {
+  /** Consulta la colección de registros disponible. */
   listar: async (): Promise<Zapatilla[]> => {
     const respuesta = await catalogoApi.get("");
 

@@ -1,3 +1,4 @@
+/** Presenta la página de pagos y coordina sus acciones y estados. */
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router";
@@ -43,6 +44,7 @@ interface Usuario {
   referencias?: string | null;
 }
 
+/** Presenta la página de pago y coordina sus acciones y estados. */
 export default function PagoPage() {
   const navigate = useNavigate();
 
@@ -82,9 +84,11 @@ export default function PagoPage() {
   // CARGAR USUARIO, DIRECCIÓN GUARDADA Y CARRITO
   // =====================================================
 
+  /** Sincroniza la vista con cambios externos y retira sus efectos cuando corresponde. */
   useEffect(() => {
     let activo = true;
 
+    /** Consulta los datos necesarios para presentar la página. */
     async function cargarDatos() {
       try {
         const usuarioLocal = getUsuario<Usuario>();
@@ -151,6 +155,7 @@ export default function PagoPage() {
   // CAMBIAR MÉTODO DE ENVÍO
   // =====================================================
 
+  /** Actualiza la entrega seleccionada y recalcula sus datos. */
   function cambiarMetodoEnvio(metodo: MetodoEnvio) {
     setMetodoEnvio(metodo);
     setError("");
@@ -169,6 +174,7 @@ export default function PagoPage() {
   // COTIZAR DESPACHO A DOMICILIO
   // =====================================================
 
+  /** Valida el destino y solicita el costo del despacho. */
   async function cotizarDespacho() {
     if (!region.trim() || !comuna.trim()) {
       setError("Selecciona o ingresa la región y comuna.");
@@ -214,6 +220,7 @@ export default function PagoPage() {
   // CONFIRMAR COMPRA Y PROCESAR PAGO
   // =====================================================
 
+  /** Valida la compra y coordina la creación del pedido y su pago. */
   async function confirmarPago(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -435,6 +442,7 @@ export default function PagoPage() {
   // FORMATO DE PRECIO
   // =====================================================
 
+  /** Presenta un precio en pesos chilenos, sin decimales. */
   const formatoPrecio = (valor: number) =>
     Number(valor).toLocaleString("es-CL", {
       style: "currency",

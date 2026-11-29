@@ -1,3 +1,4 @@
+/** Representa la puntuación con estrellas y permite seleccionarla cuando corresponde. */
 
 interface Props {
   puntuacion: number;
@@ -6,6 +7,7 @@ interface Props {
   tamano?: number;
 }
 
+/** Representa la puntuación con estrellas y permite seleccionarla cuando corresponde. */
 export default function Estrellas({
   puntuacion,
   seleccionable = false,

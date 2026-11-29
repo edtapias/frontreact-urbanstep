@@ -1,3 +1,4 @@
+/** Presenta la página de login y coordina sus acciones y estados. */
 
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -6,6 +7,7 @@ import { LogIn, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import UsuariosService from "../../../services/UsuariosService";
 import { guardarSesion } from "../../../lib/auth";
 
+/** Presenta la página de login y coordina sus acciones y estados. */
 export default function LoginPage() {
   const navigate = useNavigate();
   const [parametros] = useSearchParams();
@@ -16,6 +18,7 @@ export default function LoginPage() {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
 
+  /** Comprueba las credenciales y devuelve o guarda la sesión recibida. */
   const iniciarSesion = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");

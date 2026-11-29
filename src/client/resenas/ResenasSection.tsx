@@ -1,3 +1,4 @@
+/** Presenta las reseñas y permite publicar opiniones vinculadas a compras válidas. */
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
@@ -19,6 +20,7 @@ interface Pedido {
   }[];
 }
 
+/** Presenta las reseñas y permite publicar opiniones vinculadas a compras válidas. */
 export default function ResenasSection({ zapatillaId }: Props) {
   const {
     resenas,
@@ -39,7 +41,9 @@ export default function ResenasSection({ zapatillaId }: Props) {
   const [usuarioId, setUsuarioId] = useState<number | null>(null);
   const [cargandoPedidos, setCargandoPedidos] = useState(true);
 
+  /** Sincroniza la vista con cambios externos y retira sus efectos cuando corresponde. */
   useEffect(() => {
+    /** Consulta los pedidos y actualiza la lista, la carga y los errores. */
     const cargarPedidos = async () => {
       try {
         const usuario = getUsuario<{ id?: number; usuarioId?: number }>();
@@ -88,6 +92,7 @@ export default function ResenasSection({ zapatillaId }: Props) {
     cargarPedidos();
   }, [zapatillaId]);
 
+  /** Comprueba la compra y envía la puntuación y el comentario. */
   const enviarResena = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setMensaje("");
@@ -132,6 +137,7 @@ export default function ResenasSection({ zapatillaId }: Props) {
     }
   };
 
+  /** Cambia el filtro de puntuación y actualiza las reseñas visibles. */
   const cambiarFiltro = (valor: string) => {
     setFiltro(valor);
     cargarResenas(valor ? Number(valor) : undefined);

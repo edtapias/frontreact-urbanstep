@@ -1,3 +1,4 @@
+/** Comparte los datos, las acciones y los estados de pagos entre componentes. */
 
 import { useState } from "react";
 import PagoService, {
@@ -5,6 +6,7 @@ import PagoService, {
   type PagoRequest,
 } from "../services/PagosService";
 
+/** Comparte los datos, las acciones y los estados de pago entre componentes. */
 export function usePago() {
   const [pago, setPago] = useState<Pago | null>(null);
   const [historial, setHistorial] = useState<Pago[]>([]);
@@ -12,6 +14,7 @@ export function usePago() {
   const [error, setError] = useState<string | null>(null);
 
   // Iniciar un pago
+  /** Registra el intento de pago con los datos de la compra. */
   const iniciarPago = async (datos: PagoRequest) => {
     try {
       setCargando(true);
@@ -35,6 +38,7 @@ export function usePago() {
   };
 
   // Procesar un pago
+  /** Procesa el pago indicado y devuelve su resultado. */
   const procesarPago = async (
     pagoId: number,
     aprobado: boolean
@@ -64,6 +68,7 @@ export function usePago() {
   };
 
   // Consultar historial de pagos
+  /** Consulta los registros anteriores del usuario o elemento indicado. */
   const obtenerHistorial = async (usuarioId: number) => {
     try {
       setCargando(true);

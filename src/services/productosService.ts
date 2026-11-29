@@ -1,3 +1,4 @@
+/** Comunica la interfaz con las operaciones del backend mediante el Gateway. */
 
 import { crearClienteApi } from "../lib/api";
 
@@ -41,6 +42,7 @@ const API_BASE_URL =
 const apiClient = crearClienteApi(API_BASE_URL);
 
 // Interceptor para mostrar errores completos
+/** Procesa las respuestas HTTP y comunica los errores sin alterar las operaciones solicitadas. */
 apiClient.interceptors.response.use(
   (response) => {
     return response;
@@ -134,6 +136,7 @@ const RESOURCE = "/zapatillas";
 const ProductosService = {
 
   // Categorías reales del catálogo, siempre a través de /api y del Gateway.
+  /** Consulta las categorías del catálogo mediante el Gateway. */
   async listarCategorias(): Promise<Categoria[]> {
     const { data } = await apiClient.get<Categoria[]>("/categoria");
     return Array.isArray(data) ? data : [];
@@ -142,6 +145,7 @@ const ProductosService = {
   // ==========================================
   // LISTAR ZAPATILLAS
   // ==========================================
+  /** Consulta la colección de registros disponible. */
   async listar(): Promise<Producto[]> {
     const { data } =
       await apiClient.get<Producto[]>(
@@ -160,6 +164,7 @@ const ProductosService = {
   // ==========================================
   // OBTENER ZAPATILLA POR ID
   // ==========================================
+  /** Consulta el elemento correspondiente al identificador recibido. */
   async obtener(
     id: number
   ): Promise<Producto> {
@@ -175,6 +180,7 @@ const ProductosService = {
   // ==========================================
   // CREAR ZAPATILLA
   // ==========================================
+  /** Registra un nuevo elemento con los datos recibidos. */
   async crear(
     producto: ProductoPayload
   ): Promise<Producto> {
@@ -230,6 +236,7 @@ const ProductosService = {
   // ==========================================
   // ACTUALIZAR ZAPATILLA
   // ==========================================
+  /** Guarda los cambios del elemento indicado. */
   async actualizar(
     id: number,
     producto: ProductoPayload
@@ -291,6 +298,7 @@ const ProductosService = {
   // ==========================================
   // ELIMINAR ZAPATILLA
   // ==========================================
+  /** Elimina el elemento indicado. */
   async eliminar(
     id: number
   ): Promise<void> {

@@ -1,3 +1,4 @@
+/** Define las páginas públicas y las rutas protegidas de clientes y administradores. */
 
 import { BrowserRouter, Routes, Route } from "react-router";
 import RutaProtegida from "../components/RutaProtegida";
@@ -9,6 +10,7 @@ import MisFavoritosPage from "../client/pages/favoritos/MisFavoritosPage";
 import CarritoPage from "../client/pages/carrito/CarritoPage";
 import PagoPage from "../client/pages/pagos/PagosPage";
 import SoportePage from "../client/pages/soporte/SoportePage";
+import NosotrosPage from "../client/pages/nosotros/NosotrosPage";
 
 import AdminLayout from "../admin/layout/AdminLayout";
 import AdminPage from "../admin/pages/AdminPage";
@@ -24,6 +26,7 @@ import LoginPage from "../client/pages/usuarios/LoginPage";
 import RegisterPage from "../client/pages/usuarios/RegisterPage";
 import PerfilPage from "../client/pages/usuarios/PerfilPage";
 
+/** Define las páginas públicas y las rutas protegidas de clientes y administradores. */
 export default function AppRouter() {
   return (
     <BrowserRouter>
@@ -37,6 +40,7 @@ export default function AppRouter() {
           <Route path="carrito" element={<RutaProtegida><CarritoPage /></RutaProtegida>} />
           <Route path="pago" element={<RutaProtegida><PagoPage /></RutaProtegida>} />
           <Route path="soporte" element={<SoportePage />} />
+          <Route path="nosotros" element={<NosotrosPage />} />
         </Route>
 
         {/* USUARIOS */}

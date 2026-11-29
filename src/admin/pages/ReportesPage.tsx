@@ -1,9 +1,11 @@
+/** Presenta la página de reportes y coordina sus acciones y estados. */
 
 import { useState } from "react";
 import { apiFetch } from "../../lib/api";
 
 const API = "/api/reportes";
 
+/** Presenta la página de reportes y coordina sus acciones y estados. */
 export default function ReportesPage() {
   const hoy = new Date();
   const fechaHoy = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
@@ -20,6 +22,7 @@ export default function ReportesPage() {
     ["inventario", "Inventario", "Estado actual del stock", "👟"],
   ];
 
+  /** Solicita el resultado seleccionado y muestra su progreso o sus errores. */
   const generar = async (t: string) => {
     if (t !== "inventario" && desde > hasta) {
       setTipo(t);
@@ -50,9 +53,11 @@ export default function ReportesPage() {
     }
   };
 
+  /** Extrae los registros de las distintas formas de respuesta admitidas. */
   const lista = (data: any): any[] =>
     Array.isArray(data) ? data : data?.content ?? data?.data ?? data?.pedidos ?? data?.productos ?? [];
 
+  /** Presenta un importe en pesos chilenos. */
   const dinero = (valor: number) =>
     Number(valor || 0).toLocaleString("es-CL", {
       style: "currency",
@@ -60,6 +65,7 @@ export default function ReportesPage() {
       maximumFractionDigits: 0,
     });
 
+  /** Presenta una fecha legible y conserva el texto si no puede interpretarlo. */
   const fecha = (valor: any) => {
     if (!valor) return "-";
     const texto = String(valor);
@@ -79,6 +85,7 @@ export default function ReportesPage() {
   const sinStock = inventario.filter(p => Number(p.stock) <= 0).length;
   const stockBajo = inventario.filter(p => Number(p.stock) > 0 && Number(p.stock) <= 5).length;
 
+  /** Selecciona el color del estado de pago. */
   const dineroEstado = (estado: string) =>
     estado?.toUpperCase() === "PAGADO"
       ? "bg-green-100 text-green-700"
@@ -86,6 +93,7 @@ export default function ReportesPage() {
       ? "bg-yellow-100 text-yellow-700"
       : "bg-red-100 text-red-700";
 
+  /** Construye una tabla y adapta la presentación de fechas, importes y estados. */
   const tabla = (datos: any[], columnas: string[], esInventario = false) => (
     <div className="overflow-x-auto rounded-xl border">
       {datos.length ? (
@@ -125,6 +133,7 @@ export default function ReportesPage() {
     </div>
   );
 
+  /** Presenta una cifra resumida con su título y color. */
   const tarjeta = (nombre: string, valor: any, color = "bg-[#F5F3EF]") => (
     <div className={`rounded-xl p-5 ${color}`}>
       <p className="text-sm text-gray-500">{nombre}</p>

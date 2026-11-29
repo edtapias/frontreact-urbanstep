@@ -1,3 +1,4 @@
+/** Comunica la interfaz con las operaciones del backend mediante el Gateway. */
 import { crearClienteApi } from "../lib/api";
 
 const api = crearClienteApi("/api/pedidos");
@@ -28,12 +29,14 @@ export type MetodoEnvio =
 
 const PedidosService = {
   // LISTAR PEDIDOS PARA ADMIN
+  /** Consulta los registros disponibles para administración. */
   listarAdmin: async (): Promise<Pedido[]> => {
     const response = await api.get<Pedido[]>("/admin");
     return response.data;
   },
 
   // LISTAR PEDIDOS DEL CLIENTE
+  /** Consulta los registros del cliente indicado. */
   listarPorCliente: async (
     clienteId: number
   ): Promise<Pedido[]> => {
@@ -45,6 +48,7 @@ const PedidosService = {
   },
 
   // CREAR PEDIDO
+  /** Registra un nuevo elemento con los datos recibidos. */
   crear: async (
     clienteId: number,
     costoEnvio: number,
@@ -60,6 +64,7 @@ const PedidosService = {
   },
 
   // ACTUALIZAR ESTADO
+  /** Guarda el nuevo estado del registro indicado. */
   actualizarEstado: async (
     id: number,
     estado: string
@@ -73,6 +78,7 @@ const PedidosService = {
   },
 
   // CANCELAR PEDIDO
+  /** Solicita la cancelación del registro indicado. */
   cancelar: async (
     id: number,
     clienteId: number

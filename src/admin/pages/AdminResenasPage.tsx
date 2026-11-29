@@ -1,3 +1,4 @@
+/** Presenta la página de admin resenas y coordina sus acciones y estados. */
 
 import { useEffect, useState } from "react";
 import {
@@ -13,6 +14,7 @@ import {
   type Resena,
 } from "../../services/ResenasService";
 
+/** Presenta la página de admin resenas y coordina sus acciones y estados. */
 export default function AdminResenasPage() {
   const [resenas, setResenas] = useState<Resena[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -20,6 +22,7 @@ export default function AdminResenasPage() {
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
 
+  /** Consulta las reseñas pendientes de revisión. */
   const cargarResenas = async () => {
     try {
       setCargando(true);
@@ -38,10 +41,12 @@ export default function AdminResenasPage() {
     }
   };
 
+  /** Sincroniza la vista con cambios externos y retira sus efectos cuando corresponde. */
   useEffect(() => {
     cargarResenas();
   }, []);
 
+  /** Envía la decisión de moderación y actualiza las reseñas. */
   const moderar = async (
     id: number,
     estado: "APROBADA" | "RECHAZADA"

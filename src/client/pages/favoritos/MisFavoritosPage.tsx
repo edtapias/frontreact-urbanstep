@@ -1,9 +1,11 @@
+/** Presenta la página de mis favoritos y coordina sus acciones y estados. */
 
 import { useNavigate } from "react-router";
 import { Heart, Trash2 } from "lucide-react";
 import { useProductos } from "../../../hooks/useProductos";
 import { useFavoritos } from "../../../hooks/useFavoritos";
 
+/** Presenta la página de mis favoritos y coordina sus acciones y estados. */
 export default function MisFavoritosPage() {
   const navigate = useNavigate();
 
@@ -17,6 +19,7 @@ export default function MisFavoritosPage() {
     usuarioId,
   } = useFavoritos();
 
+  /** Presenta un precio en pesos chilenos. */
   const precio = (valor: number) =>
     valor.toLocaleString("es-CL", {
       style: "currency",
@@ -49,6 +52,7 @@ export default function MisFavoritosPage() {
     favoritos.includes(producto.id)
   );
 
+  /** Retira el producto elegido y actualiza la lista de favoritos. */
   const quitarFavorito = async (productoId: number) => {
     await toggleFavorito(productoId);
   };

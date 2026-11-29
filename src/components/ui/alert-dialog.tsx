@@ -1,25 +1,30 @@
+/** Comparte los elementos accesibles de Alert Dialog y sus estilos. */
 import * as React from "react"
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 
+/** Controla la apertura del diálogo accesible de shadcn. */
 function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
   return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
 }
 
+/** Proporciona el control que abre el diálogo. */
 function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {
   return (
     <AlertDialogPrimitive.Trigger data-slot="alert-dialog-trigger" {...props} />
   )
 }
 
+/** Coloca el diálogo fuera de la estructura visual de la página. */
 function AlertDialogPortal({ ...props }: AlertDialogPrimitive.Portal.Props) {
   return (
     <AlertDialogPrimitive.Portal data-slot="alert-dialog-portal" {...props} />
   )
 }
 
+/** Oscurece el fondo mientras el diálogo está abierto. */
 function AlertDialogOverlay({
   className,
   ...props
@@ -36,6 +41,7 @@ function AlertDialogOverlay({
   )
 }
 
+/** Presenta el contenido del diálogo con sus estilos y comportamiento accesible. */
 function AlertDialogContent({
   className,
   size = "default",
@@ -59,6 +65,7 @@ function AlertDialogContent({
   )
 }
 
+/** Agrupa el título y la descripción del diálogo. */
 function AlertDialogHeader({
   className,
   ...props
@@ -75,6 +82,7 @@ function AlertDialogHeader({
   )
 }
 
+/** Agrupa y distribuye las acciones del diálogo. */
 function AlertDialogFooter({
   className,
   ...props
@@ -91,6 +99,7 @@ function AlertDialogFooter({
   )
 }
 
+/** Reserva el espacio visual para un icono o una imagen del diálogo. */
 function AlertDialogMedia({
   className,
   ...props
@@ -107,6 +116,7 @@ function AlertDialogMedia({
   )
 }
 
+/** Identifica el título para usuarios y lectores de pantalla. */
 function AlertDialogTitle({
   className,
   ...props
@@ -123,6 +133,7 @@ function AlertDialogTitle({
   )
 }
 
+/** Explica el propósito del diálogo de forma accesible. */
 function AlertDialogDescription({
   className,
   ...props
@@ -139,6 +150,7 @@ function AlertDialogDescription({
   )
 }
 
+/** Presenta la acción principal; el controlador decide cuándo cerrar. */
 function AlertDialogAction({
   className,
   ...props
@@ -152,6 +164,7 @@ function AlertDialogAction({
   )
 }
 
+/** Presenta una acción que cancela y cierra el diálogo. */
 function AlertDialogCancel({
   className,
   variant = "outline",

@@ -1,6 +1,7 @@
+/** Presenta la página de home y coordina sus acciones y estados. */
 
-import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { Search, Heart, ShoppingBag, ArrowRight, X, Plus, Minus } from "lucide-react";
 
 import { useProductos } from "../../../hooks/useProductos";
@@ -11,10 +12,24 @@ import { getUsuario } from "../../../lib/auth";
 import CuadroDialogo from "../../../components/CuadroDialogo";
 import ResenasSection from "../../../client/resenas/ResenasSection";
 
+/** Presenta la página de home y coordina sus acciones y estados. */
 export default function HomePage() {
   const { productos, cargando, error } = useProductos();
   const { favoritos, toggleFavorito } = useFavoritos();
   const navigate = useNavigate();
+  const { hash, key } = useLocation();
+
+  // Lleva a contacto y reajusta la posición cuando termina de cargar el catálogo.
+  useEffect(() => {
+    if (hash !== "#soporte") return;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById("soporte")?.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "start",
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [hash, key, cargando]);
 
   const [busqueda, setBusqueda] = useState("");
   const [categoria, setCategoria] = useState("Todos");
@@ -47,6 +62,7 @@ export default function HomePage() {
     );
   });
 
+  /** Presenta un precio en pesos chilenos. */
   const precio = (valor: number) =>
     valor.toLocaleString("es-CL", {
       style: "currency",
@@ -54,6 +70,7 @@ export default function HomePage() {
       maximumFractionDigits: 0
     });
 
+  /** Prepara la ruta de la fotografía para mostrarla en el catálogo. */
   const obtenerRutaImagen = (p: any) => {
     const url = p.imagenUrl || p.imagen || p.urlImagen;
     return !url || url.includes("ejemplo.com")
@@ -61,12 +78,14 @@ export default function HomePage() {
       : url;
   };
 
+  /** Comprueba la sesión y alterna el producto entre los favoritos. */
   const manejarFavorito = async (id: number) => {
     const resultado = await toggleFavorito(id);
     if (resultado.requiereLogin) navigate("/login");
   };
 
   // Consultar tallas
+  /** Prepara la selección de talla y cantidad del modelo elegido. */
   const abrirSelector = async (producto: any) => {
     const usuario = getUsuario<{ id?: number }>();
     if (!usuario?.id) return navigate("/login");
@@ -99,6 +118,7 @@ export default function HomePage() {
   );
 
   // Agregar al carrito
+  /** Valida la talla y cantidad, después añade el producto al carrito. */
   const agregarAlCarrito = async () => {
     const usuario = getUsuario<{ id?: number }>();
 
@@ -330,7 +350,7 @@ export default function HomePage() {
       {/* SOPORTE */}
       <section
         id="soporte"
-        className="bg-[#E5E0D8] px-8 py-20 lg:px-20"
+        className="scroll-mt-28 bg-[#E5E0D8] px-8 py-20 lg:px-20"
       >
         <div className="mx-auto max-w-4xl text-center">
           <p className="font-bold tracking-widest text-[#766B5D]">

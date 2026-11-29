@@ -1,3 +1,4 @@
+/** Presenta la página de catalogo y coordina sus acciones y estados. */
 
 import { useState } from "react";
 import { useNavigate } from "react-router";
@@ -20,6 +21,7 @@ import ResenasSection from "../../resenas/ResenasSection";
 import { getUsuario } from "../../../lib/auth";
 import CuadroDialogo from "../../../components/CuadroDialogo";
 
+/** Presenta la página de catalogo y coordina sus acciones y estados. */
 export default function CatalogoPage() {
   const { productos, cargando, error } = useProductos();
   const { favoritos, toggleFavorito } = useFavoritos();
@@ -62,6 +64,7 @@ export default function CatalogoPage() {
     return coincideBusqueda && coincideCategoria;
   });
 
+  /** Presenta un precio en pesos chilenos. */
   const precio = (valor: number) =>
     valor.toLocaleString("es-CL", {
       style: "currency",
@@ -69,6 +72,7 @@ export default function CatalogoPage() {
       maximumFractionDigits: 0,
     });
 
+  /** Prepara la ruta de la fotografía para mostrarla en el catálogo. */
   const obtenerRutaImagen = (p: any) => {
     const url = p.imagenUrl || p.imagen || p.urlImagen;
 
@@ -77,6 +81,7 @@ export default function CatalogoPage() {
       : url;
   };
 
+  /** Comprueba la sesión y alterna el producto entre los favoritos. */
   const manejarFavorito = async (productoId: number) => {
     const resultado = await toggleFavorito(productoId);
 
@@ -85,6 +90,7 @@ export default function CatalogoPage() {
     }
   };
 
+  /** Prepara la selección de talla y cantidad del modelo elegido. */
   const abrirSelector = async (producto: any) => {
     const usuario = getUsuario<{ id?: number }>();
 
@@ -125,6 +131,7 @@ export default function CatalogoPage() {
     (item) => item.talla === tallaSeleccionada
   );
 
+  /** Valida la talla y cantidad, después añade el producto al carrito. */
   const agregarAlCarrito = async () => {
     const usuario = getUsuario<{ id?: number }>();
 

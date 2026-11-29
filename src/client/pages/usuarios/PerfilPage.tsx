@@ -1,3 +1,4 @@
+/** Presenta la página de perfil y coordina sus acciones y estados. */
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
@@ -22,6 +23,7 @@ import { useDialogos } from "../../../hooks/useDialogos";
 import PedidosService from "../../../services/PedidoService";
 import type { Pedido } from "../../../services/PedidoService";
 
+/** Presenta la página de perfil y coordina sus acciones y estados. */
 export default function PerfilPage() {
   const { avisar } = useDialogos();
   const navigate = useNavigate();
@@ -30,6 +32,8 @@ export default function PerfilPage() {
 
   // Datos personales
   const [nombre, setNombre] = useState("");
+  const [apellidoPaterno, setApellidoPaterno] = useState("");
+  const [apellidoMaterno, setApellidoMaterno] = useState("");
   const [correo, setCorreo] = useState("");
   const [rut, setRut] = useState("");
 
@@ -50,7 +54,9 @@ export default function PerfilPage() {
   const [errorPedidos, setErrorPedidos] = useState("");
 
   // Cargar usuario desde la base de datos
+  /** Sincroniza la vista con cambios externos y retira sus efectos cuando corresponde. */
   useEffect(() => {
+    /** Consulta el usuario actual y sincroniza el formulario y la sesión local. */
     const cargarPerfil = async () => {
       const datos = getUsuario<Usuario>();
 
@@ -70,6 +76,8 @@ export default function PerfilPage() {
         setUsuario(respuesta);
 
         setNombre(respuesta.nombre || "");
+        setApellidoPaterno(respuesta.apellidoPaterno || "");
+        setApellidoMaterno(respuesta.apellidoMaterno || "");
         setCorreo(respuesta.correo || "");
         setRut(respuesta.rut || "");
 
@@ -99,6 +107,7 @@ export default function PerfilPage() {
   }, [navigate]);
 
   // Consultar pedidos del cliente
+  /** Consulta los pedidos y actualiza la lista, la carga y los errores. */
   const cargarPedidos = async (clienteId: number) => {
     try {
       setCargandoPedidos(true);
@@ -121,6 +130,7 @@ export default function PerfilPage() {
   };
 
   // Guardar información del perfil y dirección
+  /** Guarda los datos personales y de dirección, después actualiza la sesión local. */
   const guardarCambios = async (
     e: FormEvent<HTMLFormElement>
   ) => {
@@ -136,6 +146,8 @@ export default function PerfilPage() {
         usuario.id,
         {
           nombre: nombre.trim(),
+          apellidoPaterno: apellidoPaterno.trim(),
+          apellidoMaterno: apellidoMaterno.trim(),
           correo: correo.trim(),
           rut: rut.trim(),
           region: region.trim(),
@@ -153,6 +165,8 @@ export default function PerfilPage() {
 
       // Sincronizar los campos con la respuesta del backend
       setNombre(respuesta.nombre || "");
+      setApellidoPaterno(respuesta.apellidoPaterno || "");
+      setApellidoMaterno(respuesta.apellidoMaterno || "");
       setCorreo(respuesta.correo || "");
       setRut(respuesta.rut || "");
       setRegion(respuesta.region || "");
@@ -174,12 +188,14 @@ export default function PerfilPage() {
   };
 
   // Cerrar sesión
+  /** Elimina la sesión local y vuelve al acceso de usuarios. */
   const cerrarSesion = () => {
     finalizarSesion();
     navigate("/login");
   };
 
   // Formato de precios
+  /** Presenta un precio en pesos chilenos, sin decimales. */
   const formatoPrecio = (valor: number) =>
     Number(valor).toLocaleString("es-CL", {
       style: "currency",
@@ -188,6 +204,7 @@ export default function PerfilPage() {
     });
 
   // Colores según estado del pedido
+  /** Selecciona el color correspondiente al estado del pedido. */
   const colorEstado = (estado: string) => {
     switch (estado) {
       case "PAGADO":
@@ -293,7 +310,7 @@ export default function PerfilPage() {
               {/* NOMBRE */}
               <div>
                 <label className="mb-1 block text-sm font-medium">
-                  Nombre completo
+                  Nombre
                 </label>
 
                 <input
@@ -302,6 +319,20 @@ export default function PerfilPage() {
                   onChange={(e) => setNombre(e.target.value)}
                   className="w-full rounded-lg border border-[#E5E0D8] px-4 py-3 outline-none focus:border-[#766B5D]"
                 />
+              </div>
+
+              {/* Los apellidos vacíos permiten completar cuentas antiguas sin inventar datos. */}
+              <div>
+                <label htmlFor="perfil-apellido-paterno" className="mb-1 block text-sm font-medium">Apellido paterno</label>
+                <input id="perfil-apellido-paterno" maxLength={100} value={apellidoPaterno}
+                  onChange={(e) => setApellidoPaterno(e.target.value)}
+                  className="w-full rounded-lg border border-[#E5E0D8] px-4 py-3 outline-none focus:border-[#766B5D]" />
+              </div>
+              <div>
+                <label htmlFor="perfil-apellido-materno" className="mb-1 block text-sm font-medium">Apellido materno</label>
+                <input id="perfil-apellido-materno" maxLength={100} value={apellidoMaterno}
+                  onChange={(e) => setApellidoMaterno(e.target.value)}
+                  className="w-full rounded-lg border border-[#E5E0D8] px-4 py-3 outline-none focus:border-[#766B5D]" />
               </div>
 
               {/* RUT */}

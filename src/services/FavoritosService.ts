@@ -1,3 +1,4 @@
+/** Comunica la interfaz con las operaciones del backend mediante el Gateway. */
 
 import { crearClienteApi } from "../lib/api";
 
@@ -14,6 +15,7 @@ export interface Favorito {
 }
 
 const FavoritosService = {
+  /** Añade el elemento indicado con los datos recibidos. */
   agregar: async (
     usuarioId: number,
     datos: FavoritoDTO
@@ -25,6 +27,7 @@ const FavoritosService = {
     return respuesta.data;
   },
 
+  /** Consulta la colección de registros disponible. */
   listar: async (usuarioId: number): Promise<Favorito[]> => {
     const respuesta = await favoritosApi.get(
       `/${usuarioId}/favoritos`
@@ -32,6 +35,7 @@ const FavoritosService = {
     return respuesta.data;
   },
 
+  /** Elimina el elemento indicado. */
   eliminar: async (
     usuarioId: number,
     productoId: number

@@ -1,3 +1,4 @@
+/** Presenta la página de soporte y coordina sus acciones y estados. */
 
 import { useState } from "react";
 import { useNavigate } from "react-router";
@@ -12,6 +13,7 @@ import {
   Send
 } from "lucide-react";
 
+/** Presenta la página de soporte y coordina sus acciones y estados. */
 export default function SoportePage() {
   const navigate = useNavigate();
 
@@ -48,6 +50,7 @@ export default function SoportePage() {
     }
   ];
 
+  /** Valida el formulario y envía la solicitud de soporte. */
   const enviarConsulta = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 

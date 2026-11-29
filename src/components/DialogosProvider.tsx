@@ -1,3 +1,4 @@
+/** Mantiene una cola de avisos y confirmaciones para que no se sobrescriban. */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { DialogosContext } from "../hooks/useDialogos";
@@ -19,6 +20,7 @@ export default function DialogosProvider({ children }: { children: ReactNode }) 
   const activo = useRef<Solicitud | null>(null);
   const [dialogo, setDialogo] = useState<Solicitud | null>(null);
 
+  /** Encola la solicitud y devuelve una promesa que termina al cerrar su diálogo. */
   const solicitar = useCallback((mensaje: string, titulo: string, confirmacion: boolean) =>
     new Promise<boolean>((resolver) => {
       const solicitud = { mensaje, titulo, confirmacion, resolver };
@@ -30,6 +32,7 @@ export default function DialogosProvider({ children }: { children: ReactNode }) 
       }
     }), []);
 
+  /** Resuelve el diálogo esperado y avanza al siguiente, ignorando eventos antiguos. */
   const cerrar = useCallback((aceptado: boolean, esperado: Solicitud | null) => {
     const anterior = activo.current;
     if (!anterior || anterior !== esperado) return;
@@ -39,6 +42,7 @@ export default function DialogosProvider({ children }: { children: ReactNode }) 
     anterior.resolver(aceptado);
   }, []);
 
+  /** Sincroniza la vista con cambios externos y retira sus efectos cuando corresponde. */
   useEffect(() => () => {
     activo.current?.resolver(false);
     cola.current.forEach((solicitud) => solicitud.resolver(false));
@@ -46,8 +50,11 @@ export default function DialogosProvider({ children }: { children: ReactNode }) 
     cola.current = [];
   }, []);
 
+  /** Comparte las funciones de aviso y confirmación sin recrearlas en cada renderizado. */
   const valor = useMemo(() => ({
+    /** Muestra un aviso y espera a que el usuario lo cierre. */
     avisar: async (mensaje: string, titulo = "Aviso") => { await solicitar(mensaje, titulo, false); },
+    /** Solicita una decisión y devuelve si el usuario aceptó la acción. */
     confirmar: (mensaje: string, titulo = "Confirmar acción") => solicitar(mensaje, titulo, true),
   }), [solicitar]);
 

@@ -1,3 +1,4 @@
+/** Comunica la interfaz con las operaciones del backend mediante el Gateway. */
 
 import { crearClienteApi } from "../lib/api";
 
@@ -36,6 +37,7 @@ const InventarioService = {
   // =====================================================
   // LISTAR TODOS LOS REGISTROS DE INVENTARIO
   // =====================================================
+  /** Consulta la colección de registros disponible. */
   listar: async (): Promise<Inventario[]> => {
     try {
       const respuesta = await inventarioApi.get("");
@@ -65,6 +67,7 @@ const InventarioService = {
   // =====================================================
   // CONSULTAR INVENTARIO DE UNA ZAPATILLA
   // =====================================================
+  /** Consulta las existencias de la zapatilla indicada. */
   consultarPorZapatilla: async (
     zapatillaId: number
   ): Promise<Inventario[]> => {
@@ -84,6 +87,7 @@ const InventarioService = {
   // =====================================================
   // CONSULTAR INVENTARIO CRÍTICO
   // =====================================================
+  /** Consulta los registros con existencias bajo el umbral mínimo. */
   consultarCritico: async (): Promise<Inventario[]> => {
     try {
       const respuesta = await inventarioApi.get("/critico");
@@ -99,6 +103,7 @@ const InventarioService = {
   // =====================================================
   // REGISTRAR ENTRADA O SALIDA DE STOCK
   // =====================================================
+  /** Valida y guarda el movimiento, después actualiza las existencias. */
   registrarMovimiento: async (
     inventarioId: number,
     datos: RegistrarMovimientoDTO
@@ -120,6 +125,7 @@ const InventarioService = {
   // =====================================================
   // CONSULTAR HISTORIAL DE MOVIMIENTOS
   // =====================================================
+  /** Consulta los movimientos del registro de inventario. */
   consultarHistorial: async (
     inventarioId: number
   ): Promise<MovimientoInventario[]> => {
@@ -139,6 +145,7 @@ const InventarioService = {
   // =====================================================
   // ACTUALIZAR STOCK A UNA CANTIDAD DETERMINADA
   // =====================================================
+  /** Guarda las existencias del registro indicado. */
   actualizarStock: async (
     zapatillaId: number,
     talla: string,

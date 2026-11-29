@@ -1,3 +1,4 @@
+/** Presenta la página de productos y coordina sus acciones y estados. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { isAxiosError } from "axios";
@@ -35,6 +36,7 @@ const formularioInicial: ProductoPayload = {
   },
 };
 
+/** Presenta la página de productos y coordina sus acciones y estados. */
 export default function ProductosPage() {
   const { avisar, confirmar } = useDialogos();
   const {
@@ -81,6 +83,7 @@ export default function ProductosPage() {
   const [errorImagen, setErrorImagen] = useState("");
 
   // El archivo ya debe estar copiado en public/imagenes: solo se guarda su ruta.
+  /** Valida la imagen elegida y conserva su ruta corta para el producto. */
   const seleccionarImagen = async (
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
@@ -143,6 +146,7 @@ export default function ProductosPage() {
   };
 
   // Cargar inventario
+  /** Consulta las existencias y sincroniza los registros mostrados. */
   const cargarInventario = useCallback(async () => {
     try {
       setErrorInventario("");
@@ -160,6 +164,7 @@ export default function ProductosPage() {
     }
   }, []);
 
+  /** Consulta las categorías disponibles para seleccionar una categoría real del catálogo. */
   const cargarCategorias = useCallback(async () => {
     try {
       setCargandoCategorias(true);
@@ -173,6 +178,7 @@ export default function ProductosPage() {
     }
   }, []);
 
+  /** Sincroniza la vista con cambios externos y retira sus efectos cuando corresponde. */
   useEffect(() => {
     cargarInventario();
     cargarCategorias();
@@ -183,6 +189,7 @@ export default function ProductosPage() {
       }
     }, 5000);
 
+    /** Actualiza los datos cuando la ventana vuelve a estar activa. */
     const actualizarAlVolver = () => {
       if (document.visibilityState === "visible") {
         cargarInventario();
@@ -202,6 +209,7 @@ export default function ProductosPage() {
   }, [cargarInventario, cargarCategorias]);
 
   // Obtener stock real de una zapatilla
+  /** Calcula las existencias del producto a partir del inventario disponible. */
   const obtenerStockReal = (zapatillaId: number): number => {
     return inventario
       .filter((item) => item.zapatillaId === zapatillaId)
@@ -219,6 +227,7 @@ export default function ProductosPage() {
   );
 
   // Modificar campos del formulario
+  /** Actualiza el campo indicado del formulario. */
   const cambiarCampo = (
     campo: keyof ProductoPayload,
     valor: string | number | boolean
@@ -230,6 +239,7 @@ export default function ProductosPage() {
   };
 
   // Modificar una talla
+  /** Actualiza la talla o el texto del stock sin convertirlo durante la escritura. */
   const cambiarTalla = (
     indice: number,
     campo: keyof TallaStock,
@@ -245,6 +255,7 @@ export default function ProductosPage() {
   };
 
   // Agregar otra talla
+  /** Añade una fila vacía para registrar otra talla y su stock. */
   const agregarTalla = () => {
     setTallas((actual) => [
       ...actual,
@@ -253,6 +264,7 @@ export default function ProductosPage() {
   };
 
   // Eliminar talla
+  /** Quita la talla seleccionada sin permitir que el formulario quede sin tallas. */
   const eliminarTalla = async (indice: number) => {
     if (tallas.length === 1) {
       await avisar("Debes mantener al menos una talla.");
@@ -265,6 +277,7 @@ export default function ProductosPage() {
   };
 
   // Cerrar y limpiar formulario
+  /** Restablece los datos iniciales y cierra el formulario del producto. */
   const limpiarFormulario = () => {
     setFormulario({
       ...formularioInicial,
@@ -287,6 +300,7 @@ export default function ProductosPage() {
   };
 
   // Editar producto
+  /** Carga el producto y sus existencias en el formulario de edición. */
   const editarProducto = (producto: Producto) => {
     setFormulario({
       nombre: producto.nombre,
@@ -326,6 +340,7 @@ export default function ProductosPage() {
   };
 
   // Guardar productos y sincronizar inventario
+  /** Valida los datos, guarda las variantes y sincroniza sus existencias. */
   const guardarProducto = async (
     e: FormEvent<HTMLFormElement>
   ) => {
@@ -412,6 +427,7 @@ export default function ProductosPage() {
     setGuardando(true);
 
     try {
+      /** Unifica el texto para comparar valores sin diferencias de espacios o mayúsculas. */
       const normalizar = (valor: string) => valor.trim().toLocaleLowerCase("es");
       const modeloExistente = productos.find((producto) =>
         normalizar(producto.nombre) === normalizar(formulario.nombre) &&
@@ -491,6 +507,7 @@ export default function ProductosPage() {
   };
 
   // Eliminar producto
+  /** Elimina el producto seleccionado y actualiza la información mostrada. */
   const eliminarProducto = async (id: number) => {
     const aceptado = await confirmar(
       "¿Estás seguro de que deseas eliminar este producto? También se eliminarán todas sus tallas, existencias y movimientos de inventario. Esta acción no se puede deshacer."

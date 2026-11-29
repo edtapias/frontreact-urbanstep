@@ -1,8 +1,10 @@
+/** Comparte los datos, las acciones y los estados de favoritos entre componentes. */
 
 import { useCallback, useEffect, useState } from "react";
 import FavoritosService from "../services/FavoritosService";
 import { useSesion } from "./useSesion";
 
+/** Comparte los datos, las acciones y los estados de favoritos entre componentes. */
 export function useFavoritos() {
   const [favoritos, setFavoritos] = useState<number[]>([]);
   const [cargandoFavoritos, setCargandoFavoritos] = useState(false);
@@ -13,6 +15,7 @@ export function useFavoritos() {
   const usuarioId = usuario?.id ? Number(usuario.id) : null;
 
   // Recuperar favoritos desde la base de datos.
+  /** Consulta los favoritos del usuario y actualiza su estado local. */
   const cargarFavoritos = useCallback(async () => {
     if (!usuarioId) {
       setFavoritos([]);
@@ -36,11 +39,13 @@ export function useFavoritos() {
     }
   }, [usuarioId]);
 
+  /** Sincroniza la vista con cambios externos y retira sus efectos cuando corresponde. */
   useEffect(() => {
     cargarFavoritos();
   }, [cargarFavoritos]);
 
   // Agregar o quitar una zapatilla.
+  /** Añade o retira el producto de favoritos y sincroniza el estado local. */
   const toggleFavorito = async (productoId: number) => {
     if (!usuarioId) {
       return { requiereLogin: true, exito: false };
