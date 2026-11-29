@@ -1,8 +1,9 @@
 /** Presenta la página de perfil y coordina sus acciones y estados. */
 
 import { useEffect, useState } from "react";
+import { isAxiosError } from "axios";
 import type { FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import {
   UserRound,
   Save,
@@ -27,6 +28,7 @@ import type { Pedido } from "../../../services/PedidoService";
 export default function PerfilPage() {
   const { avisar } = useDialogos();
   const navigate = useNavigate();
+  const { hash, key } = useLocation();
 
   const [usuario, setUsuario] = useState<Usuario | null>(null);
 
@@ -52,6 +54,18 @@ export default function PerfilPage() {
   const [cargandoPerfil, setCargandoPerfil] = useState(true);
   const [error, setError] = useState("");
   const [errorPedidos, setErrorPedidos] = useState("");
+
+  // Espera al perfil para desplazar la vista hasta los pedidos cuando se llega desde el pago.
+  useEffect(() => {
+    if (hash !== "#pedidos" || cargandoPerfil || !usuario?.id) return;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById("pedidos")?.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "start",
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [hash, key, cargandoPerfil, usuario?.id]);
 
   // Cargar usuario desde la base de datos
   /** Sincroniza la vista con cambios externos y retira sus efectos cuando corresponde. */
@@ -108,7 +122,7 @@ export default function PerfilPage() {
 
   // Consultar pedidos del cliente
   /** Consulta los pedidos y actualiza la lista, la carga y los errores. */
-  const cargarPedidos = async (clienteId: number) => {
+  async function cargarPedidos(clienteId: number) {
     try {
       setCargandoPedidos(true);
       setErrorPedidos("");
@@ -117,17 +131,17 @@ export default function PerfilPage() {
         await PedidosService.listarPorCliente(clienteId);
 
       setPedidos(resultado);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error al cargar pedidos:", err);
 
       setErrorPedidos(
-        err.response?.data?.message ||
+        (isAxiosError<{ message?: string }>(err) ? err.response?.data?.message : undefined) ||
           "No se pudo cargar tu historial de pedidos."
       );
     } finally {
       setCargandoPedidos(false);
     }
-  };
+  }
 
   // Guardar información del perfil y dirección
   /** Guarda los datos personales y de dirección, después actualiza la sesión local. */
@@ -175,11 +189,11 @@ export default function PerfilPage() {
       setReferencias(respuesta.referencias || "");
 
       await avisar("Perfil y dirección actualizados correctamente.", "Perfil actualizado");
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error al actualizar perfil:", err);
 
       setError(
-        err.response?.data?.message ||
+        (isAxiosError<{ message?: string }>(err) ? err.response?.data?.message : undefined) ||
           "No se pudieron guardar los cambios. Intenta nuevamente."
       );
     } finally {
@@ -479,13 +493,13 @@ export default function PerfilPage() {
         </section>
 
         {/* HISTORIAL DE PEDIDOS */}
-        <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
+        <section id="pedidos" className="scroll-mt-6 overflow-hidden rounded-2xl bg-white shadow-sm" aria-labelledby="pedidos-titulo">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E0D8] p-6 sm:p-8">
             <div>
               <div className="flex items-center gap-3">
                 <ShoppingBag size={23} />
 
-                <h2 className="text-xl font-bold">
+                <h2 id="pedidos-titulo" className="text-xl font-bold">
                   Mis pedidos
                 </h2>
               </div>

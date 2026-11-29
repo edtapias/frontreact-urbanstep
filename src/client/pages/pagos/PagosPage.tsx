@@ -1,5 +1,6 @@
 /** Presenta la página de pagos y coordina sus acciones y estados. */
 import { useEffect, useState } from "react";
+import { isAxiosError } from "axios";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { getUsuario } from "../../../lib/auth";
@@ -29,8 +30,17 @@ import CarritoService, {
 import PedidosService from "../../../services/PedidoService";
 import EnviosService from "../../../services/EnviosService";
 import UsuariosService from "../../../services/UsuariosService";
+import { buscarRegion, normalizarUbicacion, regionesComunas, valorRegion } from "../../../lib/regionesComunas";
 
 type MetodoEnvio = "DOMICILIO" | "RETIRO_TIENDA";
+
+/** Obtiene el mensaje del servidor o conserva una explicación local del error. */
+function mensajeErrorPago(error: unknown, defecto: string): string {
+  if (isAxiosError<{ message?: string; error?: string }>(error)) {
+    return error.response?.data?.message || error.response?.data?.error || error.message || defecto;
+  }
+  return error instanceof Error ? error.message : defecto;
+}
 
 interface Usuario {
   id: number;
@@ -67,6 +77,7 @@ export default function PagoPage() {
   const [comuna, setComuna] = useState("");
   const [direccionEnvio, setDireccionEnvio] = useState("");
   const [referencias, setReferencias] = useState("");
+  const comunasDisponibles = buscarRegion(region)?.comunas ?? [];
 
   // COTIZACIÓN
   const [costoEnvio, setCostoEnvio] = useState<number | null>(null);
@@ -115,8 +126,9 @@ export default function PagoPage() {
         setDireccion(perfil.direccion || "");
 
         // Completar automáticamente los datos de despacho.
-        setRegion(perfil.region || "");
-        setComuna(perfil.comuna || "");
+        const ubicacion = normalizarUbicacion(perfil.region || "", perfil.comuna || "");
+        setRegion(ubicacion.region);
+        setComuna(ubicacion.comuna);
         setDireccionEnvio(perfil.direccion || "");
         setReferencias(perfil.referencias || "");
 
@@ -126,16 +138,11 @@ export default function PagoPage() {
         if (activo) {
           setCarrito(carritoActual);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error("Error al cargar los datos:", err);
 
         if (activo) {
-          setError(
-            err.response?.data?.message ||
-              err.response?.data?.error ||
-              err.message ||
-              "No fue posible cargar los datos del usuario y del carrito."
-          );
+          setError(mensajeErrorPago(err, "No fue posible cargar los datos del usuario y del carrito."));
         }
       } finally {
         if (activo) {
@@ -157,6 +164,7 @@ export default function PagoPage() {
 
   /** Actualiza la entrega seleccionada y recalcula sus datos. */
   function cambiarMetodoEnvio(metodo: MetodoEnvio) {
+    if (cotizando || procesando) return;
     setMetodoEnvio(metodo);
     setError("");
     setErrorEnvio("");
@@ -170,14 +178,32 @@ export default function PagoPage() {
     }
   }
 
+  /** Cambiar de región borra la comuna y obliga a cotizar nuevamente el destino. */
+  function cambiarRegion(valor: string) {
+    setRegion(valor);
+    setComuna("");
+    setCotizacionLista(false);
+    setCostoEnvio(null);
+    setError("");
+  }
+
+  /** Actualiza la comuna y descarta el costo calculado para el destino anterior. */
+  function cambiarComuna(valor: string) {
+    setComuna(valor);
+    setCotizacionLista(false);
+    setCostoEnvio(null);
+    setError("");
+  }
+
   // =====================================================
   // COTIZAR DESPACHO A DOMICILIO
   // =====================================================
 
   /** Valida el destino y solicita el costo del despacho. */
   async function cotizarDespacho() {
-    if (!region.trim() || !comuna.trim()) {
-      setError("Selecciona o ingresa la región y comuna.");
+    if (cotizando || procesando) return;
+    if (!buscarRegion(region) || !comunasDisponibles.includes(comuna)) {
+      setError("Selecciona una región y una comuna de esa región.");
       return;
     }
 
@@ -202,15 +228,10 @@ export default function PagoPage() {
 
       setCostoEnvio(costo);
       setCotizacionLista(true);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error al cotizar envío:", err);
 
-      setError(
-        err.response?.data?.message ||
-          err.response?.data?.error ||
-          err.message ||
-          "No fue posible calcular el costo del despacho."
-      );
+      setError(mensajeErrorPago(err, "No fue posible calcular el costo del despacho."));
     } finally {
       setCotizando(false);
     }
@@ -249,8 +270,8 @@ export default function PagoPage() {
     // Validar datos de despacho.
     if (metodoEnvio === "DOMICILIO") {
       if (
-        !region.trim() ||
-        !comuna.trim() ||
+        !buscarRegion(region) ||
+        !comunasDisponibles.includes(comuna) ||
         !direccionEnvio.trim()
       ) {
         setError(
@@ -412,7 +433,7 @@ export default function PagoPage() {
             "Envío registrado para el pedido:",
             pedidoCreado.id
           );
-        } catch (err: any) {
+        } catch (err: unknown) {
           console.error("Error al registrar el envío:", err);
 
           setErrorEnvio(
@@ -423,16 +444,10 @@ export default function PagoPage() {
         // Pago rechazado: no se crea ningún envío.
         setPagoResultado(resultado);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error al procesar la compra:", err);
 
-      const mensaje =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        err.message ||
-        "No se pudo procesar el pago.";
-
-      setError(mensaje);
+      setError(mensajeErrorPago(err, "No se pudo procesar el pago."));
     } finally {
       setProcesando(false);
     }
@@ -558,7 +573,7 @@ export default function PagoPage() {
 
           <button
             type="button"
-            onClick={() => navigate("/perfil")}
+            onClick={() => navigate("/perfil#pedidos")}
             className="w-full bg-black text-white py-3 rounded-xl hover:bg-gray-800"
           >
             Ver mis pedidos
@@ -706,6 +721,7 @@ export default function PagoPage() {
                 <button
                   type="button"
                   onClick={() => cambiarMetodoEnvio("DOMICILIO")}
+                  disabled={cotizando || procesando}
                   className={`flex items-center gap-3 border rounded-xl p-4 text-left ${
                     metodoEnvio === "DOMICILIO"
                       ? "border-black bg-gray-50"
@@ -728,6 +744,7 @@ export default function PagoPage() {
                 <button
                   type="button"
                   onClick={() => cambiarMetodoEnvio("RETIRO_TIENDA")}
+                  disabled={cotizando || procesando}
                   className={`flex items-center gap-3 border rounded-xl p-4 text-left ${
                     metodoEnvio === "RETIRO_TIENDA"
                       ? "border-black bg-gray-50"
@@ -755,41 +772,43 @@ export default function PagoPage() {
                   </h3>
 
                   <div>
-                    <label className="block text-sm font-medium mb-2">
+                    <label htmlFor="pago-region" className="block text-sm font-medium mb-2">
                       Región
                     </label>
 
-                    <input
-                      type="text"
+                    <select
+                      id="pago-region"
+                      autoComplete="shipping address-level1"
                       value={region}
-                      onChange={(e) => {
-                        setRegion(e.target.value);
-                        setCotizacionLista(false);
-                        setCostoEnvio(null);
-                      }}
-                      placeholder="Ejemplo: Biobío"
+                      onChange={(e) => cambiarRegion(e.target.value)}
+                      disabled={cotizando || procesando}
                       className="w-full border border-gray-300 rounded-xl p-3 outline-none focus:ring-2 focus:ring-black"
                       required
-                    />
+                    >
+                      <option value="">Selecciona una región</option>
+                      {regionesComunas.map(item => (
+                        <option key={item.nombre} value={valorRegion(item)}>{item.nombre}</option>
+                      ))}
+                    </select>
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium mb-2">
+                    <label htmlFor="pago-comuna" className="block text-sm font-medium mb-2">
                       Comuna
                     </label>
 
-                    <input
-                      type="text"
+                    <select
+                      id="pago-comuna"
+                      autoComplete="shipping address-level2"
                       value={comuna}
-                      onChange={(e) => {
-                        setComuna(e.target.value);
-                        setCotizacionLista(false);
-                        setCostoEnvio(null);
-                      }}
-                      placeholder="Ejemplo: Concepción"
+                      onChange={(e) => cambiarComuna(e.target.value)}
+                      disabled={!region || cotizando || procesando}
                       className="w-full border border-gray-300 rounded-xl p-3 outline-none focus:ring-2 focus:ring-black"
                       required
-                    />
+                    >
+                      <option value="">{region ? "Selecciona una comuna" : "Primero selecciona una región"}</option>
+                      {comunasDisponibles.map(nombre => <option key={nombre} value={nombre}>{nombre}</option>)}
+                    </select>
                   </div>
 
                   <div>
@@ -826,7 +845,7 @@ export default function PagoPage() {
                   <button
                     type="button"
                     onClick={cotizarDespacho}
-                    disabled={cotizando}
+                    disabled={cotizando || procesando || !comunasDisponibles.includes(comuna)}
                     className="w-full border border-black text-black py-3 rounded-xl hover:bg-gray-50 disabled:opacity-50 flex items-center justify-center gap-2"
                   >
                     {cotizando ? (

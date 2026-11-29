@@ -11,6 +11,7 @@ import {
   X,
   LogOut,
   Heart,
+  LayoutDashboard,
 } from "lucide-react";
 
 const enlaces = [
@@ -67,6 +68,18 @@ export default function ClientLayout() {
                     Hola, {usuario.nombre}
                   </span>
                 </Link>
+
+                {esAdmin && (
+                  <Link
+                    to="/admin"
+                    aria-label="Volver al dashboard"
+                    title="Volver al dashboard"
+                    className="inline-flex items-center gap-2 rounded-lg border border-[#D8D1C8] px-3 py-2 text-sm font-semibold hover:bg-[#E5E0D8]"
+                  >
+                    <LayoutDashboard size={20} />
+                    <span className="hidden xl:inline">Dashboard</span>
+                  </Link>
+                )}
 
                 {esAdmin && (
                   <Link
@@ -149,6 +162,12 @@ export default function ClientLayout() {
                 >
                   Mi perfil - {usuario.nombre}
                 </Link>
+
+                {esAdmin && (
+                  <Link to="/admin" onClick={() => setMenuAbierto(false)} className="flex items-center gap-2 font-semibold">
+                    <LayoutDashboard size={18} /> Volver al dashboard
+                  </Link>
+                )}
 
                 {esAdmin && (
                   <Link
