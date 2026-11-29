@@ -1,5 +1,6 @@
 
 import { Link, Outlet, useNavigate, useLocation } from "react-router";
+import { cerrarSesion } from "../../lib/auth";
 import {
   LayoutDashboard,
   Package,
@@ -68,7 +69,7 @@ export default function AdminLayout() {
 
         <button
           onClick={() => {
-            localStorage.removeItem("usuario");
+            cerrarSesion();
             navigate("/login");
           }}
           className="mt-auto flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-[#77716A] hover:text-red-600"

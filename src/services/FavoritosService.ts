@@ -1,14 +1,7 @@
 
-import axios from "axios";
+import { crearClienteApi } from "../lib/api";
 
-const favoritosApi = axios.create({
-  baseURL: "/api/usuarios",
-  headers: {
-    "Content-Type": "application/json",
-    Accept: "application/json",
-  },
-  timeout: 15000,
-});
+const favoritosApi = crearClienteApi("/api/usuarios");
 
 export interface FavoritoDTO {
   productoId: number;

@@ -1,13 +1,6 @@
-import axios from "axios";
+import { crearClienteApi } from "../lib/api";
 
-const usuariosApi = axios.create({
-  baseURL: "/api/usuarios",
-  headers: {
-    "Content-Type": "application/json",
-    Accept: "application/json",
-  },
-  timeout: 15000,
-});
+const usuariosApi = crearClienteApi("/api/usuarios");
 
 export interface RegistroUsuarioDTO {
   nombre: string;
@@ -52,8 +45,8 @@ const UsuariosService = {
     return respuesta.data;
   },
 
-  iniciarSesion: async (datos: LoginDTO): Promise<Usuario> => {
-    const respuesta = await usuariosApi.post<Usuario>(
+  iniciarSesion: async (datos: LoginDTO): Promise<Usuario & { token: string }> => {
+    const respuesta = await usuariosApi.post<Usuario & { token: string }>(
       "/login",
       datos
     );

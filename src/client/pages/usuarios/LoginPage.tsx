@@ -1,11 +1,14 @@
 
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { isAxiosError } from "axios";
 import { LogIn, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import UsuariosService from "../../../services/UsuariosService";
+import { guardarSesion } from "../../../lib/auth";
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const [parametros] = useSearchParams();
 
   const [correo, setCorreo] = useState("");
   const [password, setPassword] = useState("");
@@ -25,14 +28,11 @@ export default function LoginPage() {
         password,
       });
 
-      console.log("Usuario recibido:", usuario);
-      console.log("Rol recibido:", usuario.rol);
-
       // Normalizar el rol recibido
       const rol = usuario.rol?.trim().toUpperCase();
 
       // Guardar sesión
-      localStorage.setItem("usuario", JSON.stringify(usuario));
+      guardarSesion(usuario);
 
       // Redirigir según el tipo de usuario
       if (rol === "ADMIN" || rol === "ADMINISTRADOR") {
@@ -41,12 +41,17 @@ export default function LoginPage() {
         navigate("/", { replace: true });
       }
 
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error al iniciar sesión:", err);
 
       setError(
-        err.response?.data?.message ||
-        "Correo o contraseña incorrectos."
+        isAxiosError<{ message?: string; error?: string }>(err)
+          ? !err.response
+            ? "No se pudo conectar con el servicio de usuarios. Comprueba que el Gateway y usuarios estén iniciados."
+            : err.response.status >= 500
+              ? "El servicio de autenticación no está disponible. Revisa que usuarios esté iniciado y tenga configurada JWT_SECRET."
+              : err.response.data?.message || err.response.data?.error || "Correo o contraseña incorrectos."
+          : err instanceof Error ? err.message : "No se pudo iniciar sesión."
       );
     } finally {
       setCargando(false);
@@ -81,6 +86,11 @@ export default function LoginPage() {
             </p>
           </div>
 
+          {parametros.get("expirada") === "1" && (
+            <p role="status" className="mb-5 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+              Tu sesión ha caducado. Inicia sesión nuevamente.
+            </p>
+          )}
           <form onSubmit={iniciarSesion} className="space-y-5">
 
             <div>

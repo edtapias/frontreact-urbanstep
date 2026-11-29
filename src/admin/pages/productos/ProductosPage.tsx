@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { isAxiosError } from "axios";
 
 import useProductos from "../../../hooks/useProductos";
 
@@ -65,16 +66,25 @@ export default function ProductosPage() {
 
   // REFERENCIA Y ESTADO DE LA IMAGEN
   const inputImagenRef = useRef<HTMLInputElement>(null);
+  const seleccionImagenRef = useRef(0);
   const [archivoImagen, setArchivoImagen] = useState<File | null>(null);
-  const [vistaPrevia, setVistaPrevia] = useState("");
+  const [validandoImagen, setValidandoImagen] = useState(false);
+  const [errorImagen, setErrorImagen] = useState("");
 
-  // SELECCIONAR IMAGEN DESDE EL COMPUTADOR
-  const seleccionarImagen = (
+  // El archivo ya debe estar copiado en public/imagenes: solo se guarda su ruta.
+  const seleccionarImagen = async (
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
     const archivo = event.target.files?.[0];
 
     if (!archivo) return;
+
+    const input = event.currentTarget;
+    const seleccion = ++seleccionImagenRef.current;
+    setValidandoImagen(false);
+    setErrorImagen("");
+    setArchivoImagen(null);
+    setFormulario((actual) => ({ ...actual, imagenUrl: "" }));
 
     const formatosPermitidos = [
       "image/jpeg",
@@ -83,32 +93,44 @@ export default function ProductosPage() {
     ];
 
     if (!formatosPermitidos.includes(archivo.type)) {
-      alert("Selecciona una imagen JPG, PNG o WEBP.");
-      event.target.value = "";
+      setErrorImagen("Selecciona una imagen JPG, PNG o WEBP.");
+      input.value = "";
       return;
     }
 
     if (archivo.size > 5 * 1024 * 1024) {
-      alert("La imagen no puede superar los 5 MB.");
-      event.target.value = "";
+      setErrorImagen("La imagen no puede superar los 5 MB.");
+      input.value = "";
+      return;
+    }
+
+    const rutaImagen = `/imagenes/${encodeURIComponent(archivo.name)}`;
+    if (rutaImagen.length > 500) {
+      setErrorImagen("El nombre de la imagen es demasiado largo. Renombra el archivo y vuelve a seleccionarlo.");
+      input.value = "";
+      return;
+    }
+
+    setValidandoImagen(true);
+    const existe = await new Promise<boolean>((resolve) => {
+      const imagen = new Image();
+      imagen.onload = () => resolve(true);
+      imagen.onerror = () => resolve(false);
+      imagen.src = rutaImagen;
+    });
+
+    // Evitar que una comprobación anterior modifique otro producto o formulario.
+    if (seleccion !== seleccionImagenRef.current) return;
+    setValidandoImagen(false);
+
+    if (!existe) {
+      setErrorImagen(`No se pudo cargar ${rutaImagen}. Copia primero "${archivo.name}" en urbanstep/public/imagenes y vuelve a seleccionarla.`);
+      input.value = "";
       return;
     }
 
     setArchivoImagen(archivo);
-
-    const lector = new FileReader();
-
-    lector.onload = () => {
-      if (typeof lector.result === "string") {
-        setVistaPrevia(lector.result);
-      }
-    };
-
-    lector.onerror = () => {
-      alert("No se pudo leer la imagen seleccionada.");
-    };
-
-    lector.readAsDataURL(archivo);
+    setFormulario((actual) => ({ ...actual, imagenUrl: rutaImagen }));
   };
 
   // Cargar inventario
@@ -232,7 +254,9 @@ export default function ProductosPage() {
     setMostrarFormulario(false);
 
     setArchivoImagen(null);
-    setVistaPrevia("");
+    seleccionImagenRef.current += 1;
+    setValidandoImagen(false);
+    setErrorImagen("");
 
     if (inputImagenRef.current) {
       inputImagenRef.current.value = "";
@@ -259,7 +283,9 @@ export default function ProductosPage() {
     setPrecioTexto(producto.precio ? String(producto.precio) : "");
 
     setArchivoImagen(null);
-    setVistaPrevia("");
+    seleccionImagenRef.current += 1;
+    setValidandoImagen(false);
+    setErrorImagen("");
 
     if (inputImagenRef.current) {
       inputImagenRef.current.value = "";
@@ -281,6 +307,8 @@ export default function ProductosPage() {
     e: FormEvent<HTMLFormElement>
   ) => {
     e.preventDefault();
+
+    if (guardando || validandoImagen || errorImagen) return;
 
     if (tallas.length === 0) {
       alert("Debes ingresar al menos una talla.");
@@ -328,10 +356,15 @@ export default function ProductosPage() {
 
     // Para registrar, debe existir una imagen seleccionada
     // o una imagen anterior del producto.
-    const imagenFinal = vistaPrevia || formulario.imagenUrl;
+    const imagenFinal = formulario.imagenUrl.trim();
 
     if (!imagenFinal.trim()) {
       alert("Debes seleccionar una imagen para la zapatilla.");
+      return;
+    }
+
+    if (/^(data|blob):/i.test(imagenFinal) || imagenFinal.length > 500) {
+      setErrorImagen("Selecciona una foto de public/imagenes. Solo se puede guardar la ruta de la imagen, no su contenido en Base64.");
       return;
     }
 
@@ -354,59 +387,53 @@ export default function ProductosPage() {
     setGuardando(true);
 
     try {
-      for (let i = 0; i < tallasNormalizadas.length; i++) {
-        const variante = tallasNormalizadas[i];
+      const normalizar = (valor: string) => valor.trim().toLocaleLowerCase("es");
+      const modeloExistente = productos.find((producto) =>
+        normalizar(producto.nombre) === normalizar(formulario.nombre) &&
+        normalizar(producto.marca) === normalizar(formulario.marca)
+      );
+      const payload: ProductoPayload = {
+        nombre: formulario.nombre.trim(),
+        marca: formulario.marca.trim(),
+        color: formulario.color.trim(),
+        precio: Number(formulario.precio),
+        stock: tallasNormalizadas.reduce((total, variante) => total + variante.stock, 0),
 
-        const payload: ProductoPayload = {
-          nombre: formulario.nombre.trim(),
-          marca: formulario.marca.trim(),
-          color: formulario.color.trim(),
-          precio: Number(formulario.precio),
-          stock: variante.stock,
+        // Se envía únicamente la ruta corta; nunca el archivo ni su Base64.
+        imagenUrl: imagenFinal,
 
-          // Se envía la imagen seleccionada como Data URL.
-          imagenUrl: imagenFinal,
+        talla: tallasNormalizadas[0].talla,
+        destacado: Boolean(formulario.destacado),
+        categoria: {
+          id: Number(formulario.categoria.id),
+          nombre: formulario.categoria.nombre,
+        },
+      };
 
-          talla: variante.talla,
-          destacado: Boolean(formulario.destacado),
-          categoria: {
-            id: Number(formulario.categoria.id),
-            nombre: formulario.categoria.nombre,
-          },
-        };
+      // Un modelo de catálogo puede tener muchas tallas de inventario.
+      // Reutilizar también el modelo de un intento anterior si falló el stock.
+      let zapatillaId: number;
+      if (productoEditando !== null) {
+        await actualizar(productoEditando, payload);
+        zapatillaId = productoEditando;
+      } else if (modeloExistente) {
+        zapatillaId = modeloExistente.id;
+      } else {
+        const nuevoProducto = await crear(payload);
+        zapatillaId = nuevoProducto.id;
+      }
 
-        let zapatillaId: number;
-
-        if (productoEditando !== null && i === 0) {
-          const actualizado = await actualizar(
-            productoEditando,
-            payload
-          );
-
-          if (!actualizado) {
-            throw new Error(
-              `No se pudo actualizar la talla ${variante.talla}.`
-            );
-          }
-
-          zapatillaId = productoEditando;
-        } else {
-          const nuevoProducto = await crear(payload);
-
-          if (!nuevoProducto) {
-            throw new Error(
-              `No se pudo registrar la talla ${variante.talla}. Revisa la consola para ver el error del catálogo.`
-            );
-          }
-
-          zapatillaId = nuevoProducto.id;
+      for (const variante of tallasNormalizadas) {
+        try {
+          await InventarioService.actualizarStock(zapatillaId, variante.talla, variante.stock);
+        } catch (err: unknown) {
+          const datos = isAxiosError<{ message?: string; error?: string }>(err)
+            ? err.response?.data
+            : undefined;
+          const detalle = datos?.message || datos?.error ||
+            (err instanceof Error ? err.message : "Comprueba los datos y la conexión.");
+          throw new Error(`El modelo está registrado, pero no se pudo guardar el stock de la talla ${variante.talla}: ${detalle}`, { cause: err });
         }
-
-        await InventarioService.actualizarStock(
-          zapatillaId,
-          variante.talla,
-          variante.stock
-        );
       }
 
       await cargarInventario();
@@ -414,7 +441,9 @@ export default function ProductosPage() {
       alert(
         productoEditando !== null
           ? "Producto actualizado correctamente."
-          : "Zapatillas registradas correctamente."
+          : modeloExistente
+            ? "Tallas e inventario guardados en el modelo existente. La ficha del modelo no se ha modificado."
+            : "Modelo y tallas registrados correctamente."
       );
 
       limpiarFormulario();
@@ -683,13 +712,14 @@ export default function ProductosPage() {
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
                   onChange={seleccionarImagen}
+                  disabled={guardando}
                   className="hidden"
                 />
 
-                {(vistaPrevia || formulario.imagenUrl) && (
+                {formulario.imagenUrl && (
                   <div className="mb-4">
                     <img
-                      src={vistaPrevia || formulario.imagenUrl}
+                      src={formulario.imagenUrl}
                       alt="Vista previa de zapatilla"
                       className="h-44 w-44 rounded-xl border bg-gray-50 object-contain p-2"
                     />
@@ -698,13 +728,17 @@ export default function ProductosPage() {
                       {archivoImagen?.name ||
                         "Imagen actual del producto"}
                     </p>
+                    <p className="mt-1 break-all text-xs text-gray-500">
+                      Ruta que se guardará: {formulario.imagenUrl}
+                    </p>
                   </div>
                 )}
 
                 <button
                   type="button"
                   onClick={() => inputImagenRef.current?.click()}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-300 p-5 font-semibold text-gray-700 transition hover:border-black hover:bg-gray-50"
+                  disabled={guardando}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-300 p-5 font-semibold text-gray-700 transition hover:border-black hover:bg-gray-50 disabled:opacity-50"
                 >
                   <span className="text-xl">📷</span>
 
@@ -714,9 +748,20 @@ export default function ProductosPage() {
                 </button>
 
                 <p className="mt-2 text-xs text-gray-500">
-                  Selecciona una fotografía JPG, PNG o WEBP desde tu
-                  computador. Tamaño máximo: 5 MB.
+                  Copia primero la fotografía en urbanstep/public/imagenes y
+                  luego selecciona ese archivo. Se guardará su ruta, no la imagen
+                  en Base64. Formatos JPG, PNG o WEBP. Tamaño máximo: 5 MB.
                 </p>
+                {validandoImagen && (
+                  <p role="status" className="mt-2 text-sm text-gray-500">
+                    Comprobando la imagen en /imagenes/...
+                  </p>
+                )}
+                {errorImagen && (
+                  <p role="alert" className="mt-2 text-sm text-red-600">
+                    {errorImagen}
+                  </p>
+                )}
               </div>
 
               {/* TALLAS Y STOCK */}
@@ -844,10 +889,12 @@ export default function ProductosPage() {
             <div className="mt-6 flex flex-wrap gap-3">
               <button
                 type="submit"
-                disabled={guardando}
+                disabled={guardando || validandoImagen || Boolean(errorImagen)}
                 className="rounded-lg bg-black px-6 py-3 font-semibold text-white hover:bg-gray-800 disabled:opacity-50"
               >
-                {guardando
+                {validandoImagen
+                  ? "Comprobando imagen..."
+                  : guardando
                   ? "Guardando..."
                   : productoEditando !== null
                     ? "Guardar cambios"

@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import { getUsuario } from "../../../lib/auth";
 import {
   ShoppingBag,
   Trash2,
@@ -23,7 +24,7 @@ export default function CarritoPage() {
   const [procesando, setProcesando] = useState(false);
   const [error, setError] = useState("");
 
-  const usuario = JSON.parse(localStorage.getItem("usuario") || "null");
+  const usuario = getUsuario<{ id?: number }>();
 
   const clienteId: number | null = usuario?.id
     ? Number(usuario.id)

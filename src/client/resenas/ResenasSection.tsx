@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import Estrellas from "./Estrellas";
 import { useResenas } from "../../hooks/useResenas";
+import { getUsuario } from "../../lib/auth";
+import { apiFetch } from "../../lib/api";
 
 interface Props {
   zapatillaId: number;
@@ -40,14 +42,13 @@ export default function ResenasSection({ zapatillaId }: Props) {
   useEffect(() => {
     const cargarPedidos = async () => {
       try {
-        const usuarioGuardado = localStorage.getItem("usuario");
+        const usuario = getUsuario<{ id?: number; usuarioId?: number }>();
 
-        if (!usuarioGuardado) {
+        if (!usuario) {
           setCargandoPedidos(false);
           return;
         }
 
-        const usuario = JSON.parse(usuarioGuardado);
         const id = Number(usuario.id ?? usuario.usuarioId);
 
         if (!id || Number.isNaN(id)) {
@@ -57,7 +58,7 @@ export default function ResenasSection({ zapatillaId }: Props) {
 
         setUsuarioId(id);
 
-        const respuesta = await fetch(`/api/pedidos/cliente/${id}`);
+        const respuesta = await apiFetch(`/api/pedidos/cliente/${id}`);
 
         if (!respuesta.ok) {
           throw new Error("No se pudieron consultar tus pedidos");

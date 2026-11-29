@@ -1,5 +1,7 @@
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useSesion } from "../../hooks/useSesion";
+import { cerrarSesion as finalizarSesion } from "../../lib/auth";
 import { Link, Outlet, useNavigate } from "react-router";
 import {
   ShoppingBag,
@@ -10,14 +12,6 @@ import {
   Heart,
 } from "lucide-react";
 
-interface Usuario {
-  id: number;
-  nombre: string;
-  correo: string;
-  rut: string;
-  rol: string;
-}
-
 const enlaces = [
   ["Inicio", "/"],
   ["Zapatillas", "/catalogo"],
@@ -27,34 +21,16 @@ const enlaces = [
 
 export default function ClientLayout() {
   const [menuAbierto, setMenuAbierto] = useState(false);
-  const [usuario, setUsuario] = useState<Usuario | null>(null);
+  const usuario = useSesion();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const cargarUsuario = () => {
-      try {
-        const guardado = localStorage.getItem("usuario");
-        setUsuario(guardado ? JSON.parse(guardado) : null);
-      } catch {
-        localStorage.removeItem("usuario");
-        setUsuario(null);
-      }
-    };
-
-    cargarUsuario();
-    window.addEventListener("storage", cargarUsuario);
-
-    return () => window.removeEventListener("storage", cargarUsuario);
-  }, []);
-
   const cerrarSesion = () => {
-    localStorage.removeItem("usuario");
-    setUsuario(null);
+    finalizarSesion();
     setMenuAbierto(false);
     navigate("/");
   };
 
-  const esAdmin = usuario?.rol?.toUpperCase() === "ADMIN";
+  const esAdmin = ["ADMIN", "ADMINISTRADOR"].includes(usuario?.rol?.trim().toUpperCase() ?? "");
 
   return (
     <div className="min-h-screen w-full bg-[#F5F3EF] text-[#393632]">

@@ -1,15 +1,8 @@
 
-import axios from "axios";
+import { crearClienteApi } from "../lib/api";
 
 // Conexión con el microservicio de inventario.
-const inventarioApi = axios.create({
-  baseURL: "/api/inventario",
-  headers: {
-    "Content-Type": "application/json",
-    Accept: "application/json",
-  },
-  timeout: 15000,
-});
+const inventarioApi = crearClienteApi("/api/inventario");
 
 // Estructura del inventario.
 export interface Inventario {

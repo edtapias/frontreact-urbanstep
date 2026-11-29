@@ -1,14 +1,7 @@
 
-import axios from "axios";
+import { crearClienteApi } from "../lib/api";
 
-const enviosApi = axios.create({
-  baseURL: "/api/envios",
-  headers: {
-    "Content-Type": "application/json",
-    Accept: "application/json",
-  },
-  timeout: 15000,
-});
+const enviosApi = crearClienteApi("/api/envios");
 
 export interface Envio {
   id: number;

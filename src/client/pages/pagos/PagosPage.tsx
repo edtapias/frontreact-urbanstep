@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router";
+import { getUsuario } from "../../../lib/auth";
 import {
   ArrowLeft,
   CreditCard,
@@ -86,14 +87,12 @@ export default function PagoPage() {
 
     async function cargarDatos() {
       try {
-        const usuarioGuardado = localStorage.getItem("usuario");
+        const usuarioLocal = getUsuario<Usuario>();
 
-        if (!usuarioGuardado) {
+        if (!usuarioLocal) {
           navigate("/login");
           return;
         }
-
-        const usuarioLocal: Usuario = JSON.parse(usuarioGuardado);
 
         if (!usuarioLocal.id) {
           throw new Error("No se encontró el ID del usuario.");

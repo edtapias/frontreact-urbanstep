@@ -1,23 +1,10 @@
 
-import axios from "axios";
+import { crearClienteApi } from "../lib/api";
 
-const carritoApi = axios.create({
-  baseURL: "/api/carrito",
-  headers: {
-    "Content-Type": "application/json",
-    Accept: "application/json",
-  },
-  timeout: 15000,
-});
+const carritoApi = crearClienteApi("/api/carrito");
 
 // Consulta los productos en el microservicio de catálogo (puerto 8080)
-const catalogoApi = axios.create({
-  baseURL: "/api",
-  headers: {
-    Accept: "application/json",
-  },
-  timeout: 15000,
-});
+const catalogoApi = crearClienteApi("/api");
 
 export interface ItemCarrito {
   id: number;

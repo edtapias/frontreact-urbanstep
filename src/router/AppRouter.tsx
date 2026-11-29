@@ -1,5 +1,6 @@
 
 import { BrowserRouter, Routes, Route } from "react-router";
+import RutaProtegida from "../components/RutaProtegida";
 
 import ClientLayout from "../client/layout/ClientLayout";
 import HomePage from "../client/pages/home/HomePage";
@@ -32,19 +33,19 @@ export default function AppRouter() {
         <Route path="/" element={<ClientLayout />}>
           <Route index element={<HomePage />} />
           <Route path="catalogo" element={<CatalogoPage />} />
-          <Route path="favoritos" element={<MisFavoritosPage />} />
-          <Route path="carrito" element={<CarritoPage />} />
-          <Route path="pago" element={<PagoPage />} />
+          <Route path="favoritos" element={<RutaProtegida><MisFavoritosPage /></RutaProtegida>} />
+          <Route path="carrito" element={<RutaProtegida><CarritoPage /></RutaProtegida>} />
+          <Route path="pago" element={<RutaProtegida><PagoPage /></RutaProtegida>} />
           <Route path="soporte" element={<SoportePage />} />
         </Route>
 
         {/* USUARIOS */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/registro" element={<RegisterPage />} />
-        <Route path="/perfil" element={<PerfilPage />} />
+        <Route path="/perfil" element={<RutaProtegida><PerfilPage /></RutaProtegida>} />
 
         {/* PANEL ADMINISTRADOR */}
-        <Route path="/admin" element={<AdminLayout />}>
+        <Route path="/admin" element={<RutaProtegida administrador><AdminLayout /></RutaProtegida>}>
           <Route index element={<AdminPage />} />
           <Route path="productos" element={<ProductosPage />} />
           <Route path="inventario" element={<InventarioPage />} />

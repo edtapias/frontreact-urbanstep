@@ -7,6 +7,7 @@ import { useProductos } from "../../../hooks/useProductos";
 import { useFavoritos } from "../../../hooks/useFavoritos";
 import InventarioService, { type Inventario } from "../../../services/InventarioService";
 import CarritoService from "../../../services/CarritoService";
+import { getUsuario } from "../../../lib/auth";
 import ResenasSection from "../../../client/resenas/ResenasSection";
 
 export default function HomePage() {
@@ -66,7 +67,7 @@ export default function HomePage() {
 
   // Consultar tallas
   const abrirSelector = async (producto: any) => {
-    const usuario = JSON.parse(localStorage.getItem("usuario") || "null");
+    const usuario = getUsuario<{ id?: number }>();
     if (!usuario?.id) return navigate("/login");
 
     setProductoSeleccionado(producto);
@@ -98,7 +99,7 @@ export default function HomePage() {
 
   // Agregar al carrito
   const agregarAlCarrito = async () => {
-    const usuario = JSON.parse(localStorage.getItem("usuario") || "null");
+    const usuario = getUsuario<{ id?: number }>();
 
     if (!usuario?.id) return navigate("/login");
 

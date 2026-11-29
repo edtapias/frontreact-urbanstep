@@ -1,12 +1,7 @@
 
-import axios from "axios";
+import { crearClienteApi } from "../lib/api";
 
-const pagoApi = axios.create({
-  baseURL: "/api/pagos",
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
+const pagoApi = crearClienteApi("/api/pagos");
 
 export interface ProductoCompra {
   zapatillaId: number;

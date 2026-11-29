@@ -16,6 +16,7 @@ import {
 
 import UsuariosService from "../../../services/UsuariosService";
 import type { Usuario } from "../../../services/UsuariosService";
+import { cerrarSesion as finalizarSesion, getUsuario, guardarUsuario } from "../../../lib/auth";
 
 import PedidosService from "../../../services/PedidoService";
 import type { Pedido } from "../../../services/PedidoService";
@@ -49,16 +50,14 @@ export default function PerfilPage() {
   // Cargar usuario desde la base de datos
   useEffect(() => {
     const cargarPerfil = async () => {
-      const usuarioGuardado = localStorage.getItem("usuario");
+      const datos = getUsuario<Usuario>();
 
-      if (!usuarioGuardado) {
+      if (!datos) {
         navigate("/login");
         return;
       }
 
       try {
-        const datos: Usuario = JSON.parse(usuarioGuardado);
-
         if (!datos.id) {
           throw new Error("No se encontró el ID del usuario.");
         }
@@ -79,7 +78,7 @@ export default function PerfilPage() {
         setReferencias(respuesta.referencias || "");
 
         // Actualizar localStorage
-        localStorage.setItem("usuario", JSON.stringify(respuesta));
+        guardarUsuario(respuesta);
 
         // Cargar historial de pedidos
         cargarPedidos(respuesta.id);
@@ -148,7 +147,7 @@ export default function PerfilPage() {
       setUsuario(respuesta);
 
       // Actualizar información guardada en el navegador
-      localStorage.setItem("usuario", JSON.stringify(respuesta));
+      guardarUsuario(respuesta);
 
       // Sincronizar los campos con la respuesta del backend
       setNombre(respuesta.nombre || "");
@@ -174,7 +173,7 @@ export default function PerfilPage() {
 
   // Cerrar sesión
   const cerrarSesion = () => {
-    localStorage.removeItem("usuario");
+    finalizarSesion();
     navigate("/login");
   };
 
