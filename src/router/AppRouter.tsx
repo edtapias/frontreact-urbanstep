@@ -21,6 +21,7 @@ import AdminResenasPage from "../admin/pages/AdminResenasPage";
 import AdminEnviosPage from "../admin/pages/envios/AdminEnviosPage";
 import ReportesPage from "../admin/pages/ReportesPage";
 import UsuariosAdminPage from "../admin/pages/usuarios/UsuariosAdminPage";
+import AdminSoportePage from "../admin/pages/soporte/AdminSoportePage";
 
 import LoginPage from "../client/pages/usuarios/LoginPage";
 import RegisterPage from "../client/pages/usuarios/RegisterPage";
@@ -58,6 +59,7 @@ export default function AppRouter() {
           <Route path="envios" element={<AdminEnviosPage />} />
           <Route path="resenas" element={<AdminResenasPage />} />
           <Route path="reportes" element={<ReportesPage />} />
+          <Route path="soporte" element={<AdminSoportePage />} />
         </Route>
 
       </Routes>

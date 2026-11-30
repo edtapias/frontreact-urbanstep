@@ -11,7 +11,8 @@ import {
   Warehouse,
   MessageSquare,
   Truck,
-  Users
+  Users,
+  Headphones,
 } from "lucide-react";
 
 const opciones = [
@@ -22,6 +23,7 @@ const opciones = [
   ["Pedidos", "/admin/pedidos", ShoppingCart],
   ["Envíos", "/admin/envios", Truck],
   ["Reseñas", "/admin/resenas", MessageSquare],
+  ["Soporte", "/admin/soporte", Headphones],
   ["Reportes", "/admin/reportes", BarChart3],
 ];
 
@@ -96,6 +98,17 @@ export default function AdminLayout() {
             ADMINISTRADOR
           </span>
         </header>
+
+        {/* Mantiene las secciones administrativas accesibles cuando el menú lateral está oculto. */}
+        <nav aria-label="Secciones de administración" className="flex gap-2 overflow-x-auto border-b bg-white px-4 py-3 md:hidden">
+          {opciones.map(([nombre, ruta]) => (
+            <Link key={ruta as string} to={ruta as string}
+              aria-current={location.pathname === ruta ? "page" : undefined}
+              className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm ${location.pathname === ruta ? "bg-[#EAE6DF] font-bold" : "text-[#77716A]"}`}>
+              {nombre as string}
+            </Link>
+          ))}
+        </nav>
 
         <main className="p-6 md:p-10">
           <Outlet />

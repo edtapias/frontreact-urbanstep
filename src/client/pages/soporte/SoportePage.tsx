@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import SoporteService, { mensajeErrorSoporte } from "../../../services/SoporteService";
 import {
   ArrowLeft,
   ArrowRight,
@@ -22,6 +23,8 @@ export default function SoportePage() {
   const [asunto, setAsunto] = useState("");
   const [mensaje, setMensaje] = useState("");
   const [confirmacion, setConfirmacion] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState("");
 
   const preguntas = [
     {
@@ -51,22 +54,40 @@ export default function SoportePage() {
   ];
 
   /** Valida el formulario y envía la solicitud de soporte. */
-  const enviarConsulta = (e: React.FormEvent<HTMLFormElement>) => {
+  const enviarConsulta = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (enviando) return;
+    setConfirmacion("");
+    setError("");
 
     if (!nombre.trim() || !correo.trim() || !asunto || !mensaje.trim()) {
-      setConfirmacion("Completa todos los campos antes de enviar.");
+      setError("Completa todos los campos antes de enviar.");
       return;
     }
 
-    setConfirmacion(
-      "Tu consulta fue registrada en este formulario. Para enviarla al equipo de soporte, es necesario conectar el formulario con el servicio backend."
-    );
+    const correoNormalizado = correo.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoNormalizado)) {
+      setError("Ingresa un correo electrónico válido.");
+      return;
+    }
 
-    setNombre("");
-    setCorreo("");
-    setAsunto("");
-    setMensaje("");
+    try {
+      setEnviando(true);
+      // Las consultas públicas conservan los datos de contacto sin atribuir una identidad enviada por el navegador.
+      const solicitud = await SoporteService.crear({
+        nombre: nombre.trim(), correo: correoNormalizado, asunto,
+        mensaje: mensaje.trim(), categoria: asunto,
+      });
+      setConfirmacion(`Tu consulta #${solicitud.id} fue enviada al equipo de soporte.`);
+      setNombre("");
+      setCorreo("");
+      setAsunto("");
+      setMensaje("");
+    } catch (err: unknown) {
+      setError(mensajeErrorSoporte(err, "No se pudo enviar tu consulta. Inténtalo de nuevo; tus datos siguen en el formulario."));
+    } finally {
+      setEnviando(false);
+    }
   };
 
   return (
@@ -230,6 +251,8 @@ export default function SoportePage() {
               Envíanos tu consulta
             </h3>
 
+            <fieldset disabled={enviando} className="min-w-0 disabled:opacity-70">
+
             <label className="mb-2 block text-sm font-bold">
               Nombre completo
             </label>
@@ -283,19 +306,23 @@ export default function SoportePage() {
               className="mb-5 w-full resize-none rounded-xl border border-[#E5E0D8] p-3 outline-none focus:border-[#766B5D]"
               required
             />
+            </fieldset>
+
+            {error && <p role="alert" className="mb-5 rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-700">{error}</p>}
 
             {confirmacion && (
-              <p className="mb-5 rounded-xl bg-[#EAE6DF] p-4 text-sm font-semibold text-[#5D554B]">
+              <p role="status" className="mb-5 rounded-xl bg-[#EAE6DF] p-4 text-sm font-semibold text-[#5D554B]">
                 {confirmacion}
               </p>
             )}
 
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#393632] py-3 font-bold text-white transition hover:bg-[#5D554B]"
+              disabled={enviando}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#393632] py-3 font-bold text-white transition hover:bg-[#5D554B] disabled:opacity-50"
             >
               <Send size={18} />
-              Enviar consulta
+              {enviando ? "Enviando consulta..." : "Enviar consulta"}
             </button>
           </form>
         </div>
